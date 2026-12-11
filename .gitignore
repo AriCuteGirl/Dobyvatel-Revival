@@ -1,38 +1,98 @@
-# Private host configuration
+# Local credentials / deployment
 .env
 .env.*
 !.env.example
 deploy/deploy.env
+deploy/pi.env
 *.pem
 *.key
 *.p12
 *.pfx
-*.keystore
 *.jks
+*.keystore
 *.ppk
-# Data, sessions, logs
+*.kdbx
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Player data and runtime state
 server/data/
+server/*.db
+server/*.sqlite*
 server/settings.json
+artifacts/
 *.log
 *.db
-*.sqlite*
-# Third-party game assets, SDKs and generated packages
-*.apk
-*.swf
-*.idsig
-port64/app/
-port64/certs/
-port64/dist/
-port64/android-sdk/
-recon/
-artifacts/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+
+# Generated builds and installed tooling
 build/
 dist/
-tools/air-sdk*/
+port64/dist/
+port64/certs/
+port64/android-sdk/
+port64/dexmerge/
+port64/patched/
+port64/verify/
+port64/verify-stub/
 tools/ffdec/
-*.jar
-# Python/other
+
+# Extracted proprietary / third-party assets: review licensing separately
+recon/
+port64/app/
+port64/pcode/
+port64/pcodehex/
+
+# Environment artifacts
 __pycache__/
+.pytest_cache/
 *.py[cod]
 .venv/
 node_modules/
+.DS_Store
+
+# Third-party SDKs and downloaded tools
+/tools/air-sdk-*/
+/tools/ffdec*/
+/tools/*.zip
+/tools/*.jar
+
+# Backups and temporary files
+*.backup
+*.bak
+*.orig
+*.tmp
+*.swp
+
+# Test screenshots
+/test-artifacts/
+
+# Original and generated SWF binaries
+/port64/friend-patch/*.swf
+/port64/season-patch/*.swf
+*.apk
+*.idsig
+
+# Persistent player data
+/server/data/
+/artifacts/
+
+# Private credentials and certificates
+/deploy/deploy.env
+/port64/certs/
+*.pem
+*.p12
+*.pfx
+*.key
+*.keystore
+
+# Decompiled original game classes stay local; only our own client code is shared
+/port64/patch-src/*
+!/port64/patch-src/trclient11_android_cz.as
+!/port64/patch-src/AndroidStub.as
+/port64/friend-patch/
+*.swf

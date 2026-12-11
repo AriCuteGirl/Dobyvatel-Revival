@@ -2058,5 +2058,3748 @@
     "answer": 2,
     "topic": "nonpolitical",
     "source_url": "https://dor.sd.gov/media/0eddy5zv/rule-book-07-29-2019.pdf"
+  },
+  {
+    "id": "mc-001",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Která nejdelší řeka teče celým svým tokem po území Česka?",
+    "answers": [
+      "Vltava",
+      "Labe",
+      "Morava",
+      "Odra"
+    ]
+  },
+  {
+    "id": "mc-002",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Která hora je nejvyšší v Česku?",
+    "answers": [
+      "Sněžka",
+      "Praděd",
+      "Lysá hora",
+      "Klínovec"
+    ]
+  },
+  {
+    "id": "mc-003",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Které město je hlavním městem Slovenska?",
+    "answers": [
+      "Bratislava",
+      "Košice",
+      "Žilina",
+      "Nitra"
+    ]
+  },
+  {
+    "id": "mc-004",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Které město je hlavním městem Austrálie?",
+    "answers": [
+      "Canberra",
+      "Sydney",
+      "Melbourne",
+      "Perth"
+    ]
+  },
+  {
+    "id": "mc-005",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Které město je hlavním městem Kanady?",
+    "answers": [
+      "Ottawa",
+      "Toronto",
+      "Montreal",
+      "Vancouver"
+    ]
+  },
+  {
+    "id": "mc-006",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Který oceán je největší?",
+    "answers": [
+      "Tichý",
+      "Atlantský",
+      "Indický",
+      "Severní ledový"
+    ]
+  },
+  {
+    "id": "mc-007",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Která řeka je nejdelší v Africe?",
+    "answers": [
+      "Nil",
+      "Kongo",
+      "Niger",
+      "Zambezi"
+    ]
+  },
+  {
+    "id": "mc-008",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Ve kterém kraji leží Karlovy Vary?",
+    "answers": [
+      "Karlovarský",
+      "Plzeňský",
+      "Ústecký",
+      "Jihočeský"
+    ]
+  },
+  {
+    "id": "mc-009",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Ve kterém městě sídlí Ústavní soud České republiky?",
+    "answers": [
+      "Brno",
+      "Praha",
+      "Olomouc",
+      "Ostrava"
+    ]
+  },
+  {
+    "id": "mc-010",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Který rybník je rozlohou největší v Česku?",
+    "answers": [
+      "Rožmberk",
+      "Bezdrev",
+      "Velké Dářko",
+      "Svět"
+    ]
+  },
+  {
+    "id": "mc-011",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Se kterou zemí Česko nesousedí?",
+    "answers": [
+      "Maďarsko",
+      "Polsko",
+      "Rakousko",
+      "Německo"
+    ]
+  },
+  {
+    "id": "mc-012",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Které město je hlavním městem Norska?",
+    "answers": [
+      "Oslo",
+      "Bergen",
+      "Stockholm",
+      "Helsinky"
+    ]
+  },
+  {
+    "id": "mc-013",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Na kterém kontinentu leží Egypt?",
+    "answers": [
+      "Afrika",
+      "Asie",
+      "Evropa",
+      "Austrálie"
+    ]
+  },
+  {
+    "id": "mc-014",
+    "type": "mc",
+    "category": 3,
+    "difficulty": 1,
+    "question": "Ve kterém pohoří leží Sněžka?",
+    "answers": [
+      "Krkonoše",
+      "Šumava",
+      "Krušné hory",
+      "Jeseníky"
+    ]
+  },
+  {
+    "id": "mc-015",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Kdo byl prvním prezidentem Československa?",
+    "answers": [
+      "Tomáš Garrigue Masaryk",
+      "Edvard Beneš",
+      "Emil Hácha",
+      "Klement Gottwald"
+    ]
+  },
+  {
+    "id": "mc-016",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Kdo byl prvním prezidentem České republiky?",
+    "answers": [
+      "Václav Havel",
+      "Václav Klaus",
+      "Miloš Zeman",
+      "Petr Pavel"
+    ]
+  },
+  {
+    "id": "mc-017",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Který panovník založil Univerzitu Karlovu?",
+    "answers": [
+      "Karel IV.",
+      "Václav IV.",
+      "Přemysl Otakar II.",
+      "Rudolf II."
+    ]
+  },
+  {
+    "id": "mc-018",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Ve kterém roce proběhla bitva na Bílé hoře?",
+    "answers": [
+      "1620",
+      "1415",
+      "1648",
+      "1526"
+    ]
+  },
+  {
+    "id": "mc-019",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Kdo byl upálen v Kostnici v roce 1415?",
+    "answers": [
+      "Jan Hus",
+      "Jan Žižka",
+      "Jan Amos Komenský",
+      "Petr Chelčický"
+    ]
+  },
+  {
+    "id": "mc-020",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Ve kterém roce skončila druhá světová válka v Evropě?",
+    "answers": [
+      "1945",
+      "1944",
+      "1946",
+      "1939"
+    ]
+  },
+  {
+    "id": "mc-021",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Kdo vedl husitská vojska v první polovině 20. let 15. století?",
+    "answers": [
+      "Jan Žižka",
+      "Jiří z Poděbrad",
+      "Jan Hus",
+      "Karel IV."
+    ]
+  },
+  {
+    "id": "mc-022",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Ve kterém roce vstoupila Česká republika do Evropské unie?",
+    "answers": [
+      "2004",
+      "1999",
+      "2007",
+      "1993"
+    ]
+  },
+  {
+    "id": "mc-023",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Kdo jako první člověk vstoupil na povrch Měsíce?",
+    "answers": [
+      "Neil Armstrong",
+      "Buzz Aldrin",
+      "Jurij Gagarin",
+      "Michael Collins"
+    ]
+  },
+  {
+    "id": "mc-024",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Kdo byl prvním člověkem ve vesmíru?",
+    "answers": [
+      "Jurij Gagarin",
+      "Neil Armstrong",
+      "Valentina Těreškovová",
+      "John Glenn"
+    ]
+  },
+  {
+    "id": "mc-025",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Ve kterém městě byla v roce 1938 podepsána dohoda o odstoupení československého pohraničí?",
+    "answers": [
+      "Mnichov",
+      "Berlín",
+      "Vídeň",
+      "Versailles"
+    ]
+  },
+  {
+    "id": "mc-026",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Kdo je nazýván „učitelem národů“?",
+    "answers": [
+      "Jan Amos Komenský",
+      "Josef Jungmann",
+      "František Palacký",
+      "Karel Havlíček Borovský"
+    ]
+  },
+  {
+    "id": "mc-027",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Ve kterém roce padla Berlínská zeď?",
+    "answers": [
+      "1989",
+      "1991",
+      "1987",
+      "1990"
+    ]
+  },
+  {
+    "id": "mc-028",
+    "type": "mc",
+    "category": 4,
+    "difficulty": 1,
+    "question": "Ve kterém roce vznikla samostatná Česká republika?",
+    "answers": [
+      "1993",
+      "1989",
+      "1990",
+      "1992"
+    ]
+  },
+  {
+    "id": "mc-029",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo napsal Babičku?",
+    "answers": [
+      "Božena Němcová",
+      "Karolína Světlá",
+      "Jan Neruda",
+      "Alois Jirásek"
+    ]
+  },
+  {
+    "id": "mc-030",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo napsal báseň Máj?",
+    "answers": [
+      "Karel Hynek Mácha",
+      "Karel Jaromír Erben",
+      "Jan Neruda",
+      "Jaroslav Seifert"
+    ]
+  },
+  {
+    "id": "mc-031",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo je autorem sbírky Kytice?",
+    "answers": [
+      "Karel Jaromír Erben",
+      "Karel Hynek Mácha",
+      "Božena Němcová",
+      "Jaroslav Vrchlický"
+    ]
+  },
+  {
+    "id": "mc-032",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo napsal Osudy dobrého vojáka Švejka za světové války?",
+    "answers": [
+      "Jaroslav Hašek",
+      "Karel Čapek",
+      "Bohumil Hrabal",
+      "Franz Kafka"
+    ]
+  },
+  {
+    "id": "mc-033",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Ve kterém díle Karla Čapka se poprvé objevilo slovo robot?",
+    "answers": [
+      "R.U.R.",
+      "Bílá nemoc",
+      "Válka s mloky",
+      "Krakatit"
+    ]
+  },
+  {
+    "id": "mc-034",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Který český spisovatel získal Nobelovu cenu za literaturu?",
+    "answers": [
+      "Jaroslav Seifert",
+      "Václav Havel",
+      "Milan Kundera",
+      "Bohumil Hrabal"
+    ]
+  },
+  {
+    "id": "mc-035",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo napsal Romea a Julii?",
+    "answers": [
+      "William Shakespeare",
+      "Charles Dickens",
+      "Molière",
+      "Johann Wolfgang Goethe"
+    ]
+  },
+  {
+    "id": "mc-036",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo napsal povídku Proměna?",
+    "answers": [
+      "Franz Kafka",
+      "Karel Čapek",
+      "Thomas Mann",
+      "Hermann Hesse"
+    ]
+  },
+  {
+    "id": "mc-037",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo napsal román Nesnesitelná lehkost bytí?",
+    "answers": [
+      "Milan Kundera",
+      "Josef Škvorecký",
+      "Ivan Klíma",
+      "Bohumil Hrabal"
+    ]
+  },
+  {
+    "id": "mc-038",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo napsal novelu Ostře sledované vlaky?",
+    "answers": [
+      "Bohumil Hrabal",
+      "Arnošt Lustig",
+      "Ladislav Fuks",
+      "Jan Otčenášek"
+    ]
+  },
+  {
+    "id": "mc-039",
+    "type": "mc",
+    "category": 5,
+    "difficulty": 1,
+    "question": "Kdo je autorkou knih o Harrym Potterovi?",
+    "answers": [
+      "J. K. Rowlingová",
+      "Agatha Christie",
+      "Astrid Lindgrenová",
+      "Suzanne Collinsová"
+    ]
+  },
+  {
+    "id": "mc-040",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo složil cyklus symfonických básní Má vlast?",
+    "answers": [
+      "Bedřich Smetana",
+      "Antonín Dvořák",
+      "Leoš Janáček",
+      "Bohuslav Martinů"
+    ]
+  },
+  {
+    "id": "mc-041",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo složil symfonii Z Nového světa?",
+    "answers": [
+      "Antonín Dvořák",
+      "Bedřich Smetana",
+      "Leoš Janáček",
+      "Josef Suk"
+    ]
+  },
+  {
+    "id": "mc-042",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kolik strun má běžná klasická kytara?",
+    "answers": [
+      "6",
+      "4",
+      "5",
+      "7"
+    ]
+  },
+  {
+    "id": "mc-043",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo namaloval Monu Lisu?",
+    "answers": [
+      "Leonardo da Vinci",
+      "Michelangelo",
+      "Raffael",
+      "Sandro Botticelli"
+    ]
+  },
+  {
+    "id": "mc-044",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo složil operu Prodaná nevěsta?",
+    "answers": [
+      "Bedřich Smetana",
+      "Antonín Dvořák",
+      "Leoš Janáček",
+      "Zdeněk Fibich"
+    ]
+  },
+  {
+    "id": "mc-045",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo složil operu Rusalka?",
+    "answers": [
+      "Antonín Dvořák",
+      "Bedřich Smetana",
+      "Leoš Janáček",
+      "Bohuslav Martinů"
+    ]
+  },
+  {
+    "id": "mc-046",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kterého uměleckého směru byl Alfons Mucha výrazným představitelem?",
+    "answers": [
+      "secese",
+      "baroko",
+      "kubismus",
+      "impresionismus"
+    ]
+  },
+  {
+    "id": "mc-047",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Na jaký nástroj proslul hrou Jimi Hendrix?",
+    "answers": [
+      "elektrická kytara",
+      "bicí",
+      "klavír",
+      "saxofon"
+    ]
+  },
+  {
+    "id": "mc-048",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Kolik je 7 × 8?",
+    "answers": [
+      "56",
+      "54",
+      "64",
+      "48"
+    ]
+  },
+  {
+    "id": "mc-049",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Kolik stran má šestiúhelník?",
+    "answers": [
+      "6",
+      "5",
+      "7",
+      "8"
+    ]
+  },
+  {
+    "id": "mc-050",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Které z těchto čísel je prvočíslo?",
+    "answers": [
+      "13",
+      "15",
+      "21",
+      "27"
+    ]
+  },
+  {
+    "id": "mc-051",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Kolik je druhá odmocnina ze 144?",
+    "answers": [
+      "12",
+      "14",
+      "11",
+      "16"
+    ]
+  },
+  {
+    "id": "mc-052",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Kolik stupňů má pravý úhel?",
+    "answers": [
+      "90",
+      "180",
+      "45",
+      "60"
+    ]
+  },
+  {
+    "id": "mc-053",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Kolik je 15 % ze 200?",
+    "answers": [
+      "30",
+      "15",
+      "20",
+      "35"
+    ]
+  },
+  {
+    "id": "mc-054",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Jakou hodnotu má římská číslice L?",
+    "answers": [
+      "50",
+      "100",
+      "500",
+      "10"
+    ]
+  },
+  {
+    "id": "mc-055",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Kolik vrcholů má krychle?",
+    "answers": [
+      "8",
+      "6",
+      "12",
+      "4"
+    ]
+  },
+  {
+    "id": "mc-056",
+    "type": "mc",
+    "category": 6,
+    "difficulty": 1,
+    "question": "Jaká je hodnota čísla π zaokrouhlená na dvě desetinná místa?",
+    "answers": [
+      "3,14",
+      "3,16",
+      "3,12",
+      "3,41"
+    ]
+  },
+  {
+    "id": "mc-057",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Jaká je chemická značka zlata?",
+    "answers": [
+      "Au",
+      "Ag",
+      "Gd",
+      "Go"
+    ]
+  },
+  {
+    "id": "mc-058",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Která planeta je nejblíže Slunci?",
+    "answers": [
+      "Merkur",
+      "Venuše",
+      "Mars",
+      "Země"
+    ]
+  },
+  {
+    "id": "mc-059",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Která planeta Sluneční soustavy je největší?",
+    "answers": [
+      "Jupiter",
+      "Saturn",
+      "Neptun",
+      "Uran"
+    ]
+  },
+  {
+    "id": "mc-060",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Který plyn rostliny přijímají při fotosyntéze?",
+    "answers": [
+      "oxid uhličitý",
+      "kyslík",
+      "dusík",
+      "vodík"
+    ]
+  },
+  {
+    "id": "mc-061",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Kolik nohou má pavouk?",
+    "answers": [
+      "8",
+      "6",
+      "10",
+      "12"
+    ]
+  },
+  {
+    "id": "mc-062",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Při jaké teplotě vře čistá voda za normálního tlaku?",
+    "answers": [
+      "100 °C",
+      "90 °C",
+      "110 °C",
+      "80 °C"
+    ]
+  },
+  {
+    "id": "mc-063",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Jaký je chemický vzorec vody?",
+    "answers": [
+      "H₂O",
+      "CO₂",
+      "O₂",
+      "H₂O₂"
+    ]
+  },
+  {
+    "id": "mc-064",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Které z těchto zvířat je savec?",
+    "answers": [
+      "delfín",
+      "žralok",
+      "krokodýl",
+      "losos"
+    ]
+  },
+  {
+    "id": "mc-065",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Který orgán vytváří inzulín?",
+    "answers": [
+      "slinivka břišní",
+      "játra",
+      "ledviny",
+      "žaludek"
+    ]
+  },
+  {
+    "id": "mc-066",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Kdo formuloval teorii relativity?",
+    "answers": [
+      "Albert Einstein",
+      "Isaac Newton",
+      "Niels Bohr",
+      "Galileo Galilei"
+    ]
+  },
+  {
+    "id": "mc-067",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Kdo v Brně objevil základní zákony dědičnosti?",
+    "answers": [
+      "Gregor Johann Mendel",
+      "Jan Evangelista Purkyně",
+      "Charles Darwin",
+      "Louis Pasteur"
+    ]
+  },
+  {
+    "id": "mc-068",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Která planeta je přezdívána Rudá planeta?",
+    "answers": [
+      "Mars",
+      "Venuše",
+      "Jupiter",
+      "Merkur"
+    ]
+  },
+  {
+    "id": "mc-069",
+    "type": "mc",
+    "category": 7,
+    "difficulty": 1,
+    "question": "Jaká je jednotka elektrického odporu?",
+    "answers": [
+      "ohm",
+      "volt",
+      "ampér",
+      "watt"
+    ]
+  },
+  {
+    "id": "mc-070",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Ve kterém sportu se proslavil Jaromír Jágr?",
+    "answers": [
+      "lední hokej",
+      "fotbal",
+      "tenis",
+      "basketbal"
+    ]
+  },
+  {
+    "id": "mc-071",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Ve kterém sportu vynikal Emil Zátopek?",
+    "answers": [
+      "běh",
+      "plavání",
+      "cyklistika",
+      "box"
+    ]
+  },
+  {
+    "id": "mc-072",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Jakému sportu se věnovala Martina Navrátilová?",
+    "answers": [
+      "tenis",
+      "golf",
+      "lyžování",
+      "atletika"
+    ]
+  },
+  {
+    "id": "mc-073",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Ve kterém městě získali čeští hokejisté olympijské zlato v roce 1998?",
+    "answers": [
+      "Nagano",
+      "Salt Lake City",
+      "Lillehammer",
+      "Turín"
+    ]
+  },
+  {
+    "id": "mc-074",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Kolik hráčů jednoho týmu je současně na volejbalovém hřišti?",
+    "answers": [
+      "6",
+      "5",
+      "7",
+      "11"
+    ]
+  },
+  {
+    "id": "mc-075",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Kolik jamek má standardní golfové kolo?",
+    "answers": [
+      "18",
+      "9",
+      "12",
+      "20"
+    ]
+  },
+  {
+    "id": "mc-076",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Který z těchto atletů je oštěpař?",
+    "answers": [
+      "Jan Železný",
+      "Roman Šebrle",
+      "Robert Změlík",
+      "Tomáš Dvořák"
+    ]
+  },
+  {
+    "id": "mc-077",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Ve kterých sportech získala Ester Ledecká olympijské zlato?",
+    "answers": [
+      "alpské lyžování a snowboarding",
+      "biatlon a běh na lyžích",
+      "rychlobruslení a krasobruslení",
+      "skoky na lyžích a severská kombinace"
+    ]
+  },
+  {
+    "id": "mc-078",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Ve kterém sportu získává medaile Martina Sáblíková?",
+    "answers": [
+      "rychlobruslení",
+      "biatlon",
+      "krasobruslení",
+      "běh na lyžích"
+    ]
+  },
+  {
+    "id": "mc-079",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Jak dlouhý je maraton?",
+    "answers": [
+      "42,195 km",
+      "40 km",
+      "42 km",
+      "45,5 km"
+    ]
+  },
+  {
+    "id": "mc-080",
+    "type": "mc",
+    "category": 8,
+    "difficulty": 1,
+    "question": "Ve kterém městě sídlí fotbalový klub Baník?",
+    "answers": [
+      "Ostrava",
+      "Opava",
+      "Olomouc",
+      "Karviná"
+    ]
+  },
+  {
+    "id": "mc-081",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval film Amadeus?",
+    "answers": [
+      "Miloš Forman",
+      "Jiří Menzel",
+      "Jan Svěrák",
+      "Věra Chytilová"
+    ]
+  },
+  {
+    "id": "mc-082",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Který film Jana Svěráka získal Oscara?",
+    "answers": [
+      "Kolja",
+      "Obecná škola",
+      "Tmavomodrý svět",
+      "Vratné lahve"
+    ]
+  },
+  {
+    "id": "mc-083",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval Oscarem oceněný film Ostře sledované vlaky?",
+    "answers": [
+      "Jiří Menzel",
+      "Miloš Forman",
+      "Jan Němec",
+      "Karel Kachyňa"
+    ]
+  },
+  {
+    "id": "mc-084",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo vytvořil postavičku Krtečka?",
+    "answers": [
+      "Zdeněk Miler",
+      "Jiří Trnka",
+      "Václav Bedřich",
+      "Radek Pilař"
+    ]
+  },
+  {
+    "id": "mc-085",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Popelku ve filmu Tři oříšky pro Popelku?",
+    "answers": [
+      "Libuše Šafránková",
+      "Jana Hlaváčová",
+      "Iva Janžurová",
+      "Dagmar Havlová"
+    ]
+  },
+  {
+    "id": "mc-086",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo jako první ztvárnil Jamese Bonda v oficiální filmové sérii?",
+    "answers": [
+      "Sean Connery",
+      "Roger Moore",
+      "Daniel Craig",
+      "Pierce Brosnan"
+    ]
+  },
+  {
+    "id": "mc-087",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Čím se proslavili Pat a Mat?",
+    "answers": [
+      "kutilstvím",
+      "vařením",
+      "hašením požárů",
+      "policejní prací"
+    ]
+  },
+  {
+    "id": "mc-088",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém lese žil loupežník Rumcajs?",
+    "answers": [
+      "Řáholec",
+      "Brdy",
+      "Šumava",
+      "Kokořín"
+    ]
+  },
+  {
+    "id": "mc-089",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Která firma stojí za postavičkou Super Maria?",
+    "answers": [
+      "Nintendo",
+      "Sega",
+      "Sony",
+      "Atari"
+    ]
+  },
+  {
+    "id": "mc-090",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval film Pelíšky?",
+    "answers": [
+      "Jan Hřebejk",
+      "Jan Svěrák",
+      "Jiří Menzel",
+      "Petr Zelenka"
+    ]
+  },
+  {
+    "id": "mc-091",
+    "type": "mc",
+    "category": 2,
+    "difficulty": 1,
+    "question": "Kdy se slaví svátek svatého Mikuláše?",
+    "answers": [
+      "6. prosince",
+      "24. prosince",
+      "5. ledna",
+      "1. listopadu"
+    ]
+  },
+  {
+    "id": "mc-092",
+    "type": "mc",
+    "category": 2,
+    "difficulty": 1,
+    "question": "Kterého dne vznikl samostatný československý stát?",
+    "answers": [
+      "28. října",
+      "17. listopadu",
+      "1. ledna",
+      "8. května"
+    ]
+  },
+  {
+    "id": "mc-093",
+    "type": "mc",
+    "category": 2,
+    "difficulty": 1,
+    "question": "Jaká je měna Spojeného království?",
+    "answers": [
+      "libra",
+      "euro",
+      "frank",
+      "koruna"
+    ]
+  },
+  {
+    "id": "mc-094",
+    "type": "mc",
+    "category": 2,
+    "difficulty": 1,
+    "question": "Kolik dní má únor v přestupném roce?",
+    "answers": [
+      "29",
+      "28",
+      "30",
+      "31"
+    ]
+  },
+  {
+    "id": "mc-095",
+    "type": "mc",
+    "category": 2,
+    "difficulty": 1,
+    "question": "Jaká je měna Japonska?",
+    "answers": [
+      "jen",
+      "jüan",
+      "won",
+      "rupie"
+    ]
+  },
+  {
+    "id": "mc-096",
+    "type": "mc",
+    "category": 2,
+    "difficulty": 1,
+    "question": "Kterého dne se slaví Den boje za svobodu a demokracii?",
+    "answers": [
+      "17. listopadu",
+      "28. října",
+      "6. července",
+      "8. května"
+    ]
+  },
+  {
+    "id": "czcomedy-001",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie S tebou mě baví svět?",
+    "answer": 1982,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-002",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Vesničko má středisková?",
+    "answer": 1985,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-003",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Slunce, seno, jahody?",
+    "answer": 1984,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-004",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Jáchyme, hoď ho do stroje!?",
+    "answer": 1974,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-005",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Marečku, podejte mi pero!?",
+    "answer": 1976,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-006",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Limonádový Joe aneb Koňská opera?",
+    "answer": 1964,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-007",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Kulový blesk?",
+    "answer": 1978,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-008",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Vrchní, prchni!?",
+    "answer": 1981,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-009",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Na samotě u lesa?",
+    "answer": 1976,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-010",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Postřižiny?",
+    "answer": 1980,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-011",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Ecce homo Homolka?",
+    "answer": 1969,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-012",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Hoří, má panenko?",
+    "answer": 1967,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-013",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Vratné lahve?",
+    "answer": 2007,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-014",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Pane, vy jste vdova!?",
+    "answer": 1970,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-015",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Světáci?",
+    "answer": 1969,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-016",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Musíme si pomáhat?",
+    "answer": 2000,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-017",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Kolja?",
+    "answer": 1996,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-018",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Jak vytrhnout velrybě stoličku?",
+    "answer": 1977,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedy-019",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru komedie Slunce, seno a pár facek?",
+    "answer": 1989,
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-001",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval komedii Pelíšky?",
+    "answers": [
+      "Jan Hřebejk",
+      "Jan Svěrák",
+      "Jiří Menzel",
+      "Zdeněk Troška"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-002",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo ve filmu Pelíšky hrál válečného veterána Krause?",
+    "answers": [
+      "Jiří Kodet",
+      "Miroslav Donutil",
+      "Boleslav Polívka",
+      "Jiří Krejčík"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-003",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval komedii Slunce, seno, jahody?",
+    "answers": [
+      "Zdeněk Troška",
+      "Oldřich Lipský",
+      "Ladislav Smoljak",
+      "Marie Poledňáková"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-004",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo ve filmech Slunce, seno… hrál Škopkovou?",
+    "answers": [
+      "Helena Růžičková",
+      "Iva Janžurová",
+      "Jiřina Bohdalová",
+      "Libuše Šafránková"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-005",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Františka Koudelku ve filmu Jáchyme, hoď ho do stroje!?",
+    "answers": [
+      "Luděk Sobota",
+      "Josef Abrhám",
+      "Vladimír Menšík",
+      "Petr Nárožný"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-006",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál titulní roli ve filmu Limonádový Joe?",
+    "answers": [
+      "Karel Fiala",
+      "Miloš Kopecký",
+      "Rudolf Deyl ml.",
+      "Josef Abrhám"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-007",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jak se jmenuje limonáda, kterou propaguje Limonádový Joe?",
+    "answers": [
+      "Kolaloka",
+      "Kofola",
+      "Whiskola",
+      "Limoláda"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-008",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Dalibora Vránu ve filmu Vrchní, prchni!?",
+    "answers": [
+      "Josef Abrhám",
+      "Luděk Sobota",
+      "Jiří Lábus",
+      "Pavel Zedníček"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-009",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Za koho se vydává hlavní hrdina filmu Vrchní, prchni!?",
+    "answers": [
+      "za vrchního číšníka",
+      "za lékaře",
+      "za policistu",
+      "za revizora"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-010",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Co je hlavním tématem komedie Kulový blesk?",
+    "answers": [
+      "výměna bytů",
+      "svatba",
+      "loupež v bance",
+      "stavba chaty"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-011",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Otíka ve filmu Vesničko má středisková?",
+    "answers": [
+      "János Bán",
+      "Marián Labuda",
+      "Rudolf Hrušínský",
+      "Petr Čepek"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-012",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál řidiče Karla Pávka ve filmu Vesničko má středisková?",
+    "answers": [
+      "Marián Labuda",
+      "János Bán",
+      "Josef Somr",
+      "Jiří Schmitzer"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-013",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval film Vesničko má středisková?",
+    "answers": [
+      "Jiří Menzel",
+      "Miloš Forman",
+      "Ladislav Smoljak",
+      "Jan Hřebejk"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-014",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval komedii S tebou mě baví svět?",
+    "answers": [
+      "Marie Poledňáková",
+      "Věra Chytilová",
+      "Zdeněk Troška",
+      "Oldřich Lipský"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-015",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kde se odehrává večerní výuka ve filmu Marečku, podejte mi pero!?",
+    "answers": [
+      "na večerní průmyslové škole",
+      "na univerzitě",
+      "v autoškole",
+      "na vojně"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-016",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo ve filmu Adéla ještě nevečeřela hrál detektiva Nicka Cartera?",
+    "answers": [
+      "Michal Dočolomanský",
+      "Miloš Kopecký",
+      "Josef Abrhám",
+      "Vladimír Menšík"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-017",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo nebo co je Adéla ve filmu Adéla ještě nevečeřela?",
+    "answers": [
+      "masožravá rostlina",
+      "kočka",
+      "kuchařka",
+      "robot"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-018",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Na kterém místě se odehrává film Postřižiny?",
+    "answers": [
+      "v pivovaru",
+      "na hradě",
+      "v nemocnici",
+      "v divadle"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-019",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Maryšku ve filmu Postřižiny?",
+    "answers": [
+      "Magda Vášáryová",
+      "Libuše Šafránková",
+      "Jana Brejchová",
+      "Iva Janžurová"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-020",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Co si koupí pražská rodina ve filmu Na samotě u lesa?",
+    "answers": [
+      "chalupu",
+      "auto",
+      "loď",
+      "restauraci"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-021",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál dědu Komárka ve filmu Na samotě u lesa?",
+    "answers": [
+      "Josef Kemr",
+      "Rudolf Hrušínský",
+      "Vlastimil Brodský",
+      "Jiří Sovák"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-022",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Na jakou akci se zaměřuje Formanův film Hoří, má panenko?",
+    "answers": [
+      "hasičský bál",
+      "svatbu",
+      "pohřeb",
+      "dožínky"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-023",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jaké povolání má Josef Tkaloun na začátku filmu Vratné lahve?",
+    "answers": [
+      "učitel",
+      "lékař",
+      "taxikář",
+      "pošťák"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-024",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo ve filmu Kolja hrál violoncellistu Františka Louku?",
+    "answers": [
+      "Zdeněk Svěrák",
+      "Jan Svěrák",
+      "Libuše Šafránková",
+      "Ondřej Vetchý"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-025",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kterou cenu získal v roce 1997 film Kolja?",
+    "answers": [
+      "Oscara",
+      "Zlatou palmu",
+      "Zlatého lva",
+      "Zlatého medvěda"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-026",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo napsal knižní předlohu filmu Báječná léta pod psa?",
+    "answers": [
+      "Michal Viewegh",
+      "Bohumil Hrabal",
+      "Josef Škvorecký",
+      "Zdeněk Svěrák"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-027",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jak se jmenuje čarodějka ve filmu Dívka na koštěti?",
+    "answers": [
+      "Saxana",
+      "Arabela",
+      "Majka",
+      "Rumburak"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-028",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Který přístroj je ústředním motivem komedie Což takhle dát si špenát?",
+    "answers": [
+      "omlazovací stroj",
+      "stroj času",
+      "létající auto",
+      "robota na úklid"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-029",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "O kom je komedie Jak utopit dr. Mráčka aneb Konec vodníků v Čechách?",
+    "answers": [
+      "o vodnících",
+      "o čarodějnicích",
+      "o hasičích",
+      "o rytířích"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-030",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kterého autora předloha inspirovala film Tajemství hradu v Karpatech?",
+    "answers": [
+      "Julese Verna",
+      "Brama Stokera",
+      "Karla Čapka",
+      "Alexandra Dumase"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-031",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál dědečka v komedii Ecce homo Homolka?",
+    "answers": [
+      "Josef Šebánek",
+      "Jiří Sovák",
+      "Vlastimil Brodský",
+      "Rudolf Hrušínský"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-032",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál učitele Igora Hnízda ve filmu Obecná škola?",
+    "answers": [
+      "Jan Tříska",
+      "Zdeněk Svěrák",
+      "Rudolf Hrušínský",
+      "Josef Abrhám"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-033",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve které době se odehrávají Pelíšky?",
+    "answers": [
+      "v letech 1967–1968",
+      "za první republiky",
+      "v roce 1989",
+      "za druhé světové války"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czcomedymc-034",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve které obci se natáčely filmy Slunce, seno…?",
+    "answers": [
+      "v Hošticích",
+      "v Hrusicích",
+      "v Kocourkově",
+      "v Kotěhůlkách"
+    ],
+    "topic": "czech-comedy"
+  },
+  {
+    "id": "czfilm-001",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Obchod na korze?",
+    "answer": 1965,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-002",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce získal Obchod na korze Oscara?",
+    "answer": 1966,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-003",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce získaly Ostře sledované vlaky Oscara?",
+    "answer": 1968,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-004",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce získal Miloš Forman Oscara za film Přelet nad kukaččím hnízdem?",
+    "answer": 1976,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-005",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Markéta Lazarová?",
+    "answer": 1967,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-006",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Sedmikrásky?",
+    "answer": 1966,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-007",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru pohádka Pyšná princezna?",
+    "answer": 1952,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-008",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru pohádka Byl jednou jeden král…?",
+    "answer": 1954,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-009",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru pohádka Šíleně smutná princezna?",
+    "answer": 1968,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-010",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru pohádka Princezna se zlatou hvězdou?",
+    "answer": 1959,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-011",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Tmavomodrý svět?",
+    "answer": 2001,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-012",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Obsluhoval jsem anglického krále?",
+    "answer": 2006,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-013",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Želary?",
+    "answer": 2003,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-014",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Občanský průkaz?",
+    "answer": 2010,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-015",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru film Smrt krásných srnců?",
+    "answer": 1986,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-016",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce měl premiéru muzikál Starci na chmelu?",
+    "answer": 1964,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-017",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se poprvé konal filmový festival v Karlových Varech?",
+    "answer": 1946,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-018",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodila herečka Jiřina Bohdalová?",
+    "answer": 1931,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-019",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil herec Rudolf Hrušínský nejstarší, zakladatel herecké dynastie?",
+    "answer": 1920,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-020",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Vlasta Burian?",
+    "answer": 1891,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-021",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Jan Werich?",
+    "answer": 1905,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-022",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil režisér Miloš Forman?",
+    "answer": 1932,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-023",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Zdeněk Svěrák?",
+    "answer": 1936,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilm-024",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodila Libuše Šafránková?",
+    "answer": 1953,
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-001",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál krále Miroslava v pohádce Pyšná princezna?",
+    "answers": [
+      "Vladimír Ráž",
+      "Jan Werich",
+      "Vlastimil Brodský",
+      "Pavel Trávníček"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-002",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál princeznu Krasomilu v pohádce Pyšná princezna?",
+    "answers": [
+      "Alena Vránová",
+      "Libuše Šafránková",
+      "Marie Kyselková",
+      "Milena Dvorská"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-003",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál krále v pohádce Byl jednou jeden král…?",
+    "answers": [
+      "Jan Werich",
+      "Vlasta Burian",
+      "Jiří Sovák",
+      "Rudolf Hrušínský"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-004",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Čeho si podle nejmladší princezny v pohádce Byl jednou jeden král… cení nejvíc?",
+    "answers": [
+      "soli",
+      "zlata",
+      "chleba",
+      "vody"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-005",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál princeznu v pohádce Šíleně smutná princezna?",
+    "answers": [
+      "Helena Vondráčková",
+      "Hana Zagorová",
+      "Marta Kubišová",
+      "Iveta Bartošová"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-006",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál prince v pohádce Šíleně smutná princezna?",
+    "answers": [
+      "Václav Neckář",
+      "Karel Gott",
+      "Waldemar Matuška",
+      "Pavel Trávníček"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-007",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál prince v pohádce Tři oříšky pro Popelku?",
+    "answers": [
+      "Pavel Trávníček",
+      "Václav Neckář",
+      "Jan Hrušínský",
+      "Petr Štěpánek"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-008",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál princeznu Ladu v pohádce Princezna se zlatou hvězdou?",
+    "answers": [
+      "Marie Kyselková",
+      "Alena Vránová",
+      "Libuše Šafránková",
+      "Jana Brejchová"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-009",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál anděla Petronela ve filmu Anděl Páně?",
+    "answers": [
+      "Ivan Trojan",
+      "Jiří Dvořák",
+      "Jiří Lábus",
+      "Ondřej Vetchý"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-010",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál pana Kopfrkingla ve filmu Spalovač mrtvol?",
+    "answers": [
+      "Rudolf Hrušínský",
+      "Vlastimil Brodský",
+      "Jozef Kroner",
+      "Josef Somr"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-011",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Tóna Brtka ve filmu Obchod na korze?",
+    "answers": [
+      "Jozef Kroner",
+      "Rudolf Hrušínský",
+      "Vladimír Menšík",
+      "Július Satinský"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-012",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo napsal román, podle kterého vznikl film Markéta Lazarová?",
+    "answers": [
+      "Vladislav Vančura",
+      "Karel Čapek",
+      "Alois Jirásek",
+      "Bohumil Hrabal"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-013",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval film Markéta Lazarová?",
+    "answers": [
+      "František Vláčil",
+      "Miloš Forman",
+      "Jiří Menzel",
+      "Karel Kachyňa"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-014",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál titulní roli ve filmu Markéta Lazarová?",
+    "answers": [
+      "Magda Vášáryová",
+      "Jana Brejchová",
+      "Emília Vášáryová",
+      "Iva Janžurová"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-015",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval film Sedmikrásky?",
+    "answers": [
+      "Věra Chytilová",
+      "Ester Krumbachová",
+      "Hermína Týrlová",
+      "Marie Poledňáková"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-016",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo napsal knihu, podle které vznikl film Smrt krásných srnců?",
+    "answers": [
+      "Ota Pavel",
+      "Bohumil Hrabal",
+      "Arnošt Lustig",
+      "Michal Viewegh"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-017",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál otce Lea Poppera ve filmu Smrt krásných srnců?",
+    "answers": [
+      "Karel Heřmánek",
+      "Rudolf Hrušínský",
+      "Ivan Trojan",
+      "Oldřich Kaiser"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-018",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "O kom vypráví film Tmavomodrý svět?",
+    "answers": [
+      "o československých letcích v RAF",
+      "o námořnících",
+      "o horolezcích",
+      "o kosmonautech"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-019",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo napsal knihu, podle které vznikl film Obsluhoval jsem anglického krále?",
+    "answers": [
+      "Bohumil Hrabal",
+      "Milan Kundera",
+      "Josef Škvorecký",
+      "Ladislav Fuks"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-020",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál mladého Jana Dítěte ve filmu Obsluhoval jsem anglického krále?",
+    "answers": [
+      "Ivan Barnev",
+      "Oldřich Kaiser",
+      "Jiří Mádl",
+      "Ondřej Vetchý"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-021",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo režíroval film Želary?",
+    "answers": [
+      "Ondřej Trojan",
+      "Jan Svěrák",
+      "Jan Hřebejk",
+      "Petr Zelenka"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-022",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo napsal knižní předlohu filmu Občanský průkaz?",
+    "answers": [
+      "Petr Šabach",
+      "Michal Viewegh",
+      "Patrik Hartl",
+      "Jaroslav Rudiš"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-023",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo složil písně k filmu Šakalí léta?",
+    "answers": [
+      "Ivan Hlas",
+      "Karel Svoboda",
+      "Michal David",
+      "Jaroslav Uhlíř"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-024",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Jana Masaryka ve filmu Masaryk?",
+    "answers": [
+      "Karel Roden",
+      "Ivan Trojan",
+      "Oldřich Kaiser",
+      "Jiří Bartoška"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-025",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál titulní roli ve filmu Václav?",
+    "answers": [
+      "Ivan Trojan",
+      "Jiří Mádl",
+      "Karel Roden",
+      "Ondřej Vetchý"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-026",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Lídu Baarovou ve filmu Lída Baarová?",
+    "answers": [
+      "Tereza Voříšková",
+      "Anna Geislerová",
+      "Hana Vagnerová",
+      "Táňa Pauhofová"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-027",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém divadle spolu proslavili Jan Werich a Jiří Voskovec?",
+    "answers": [
+      "v Osvobozeném divadle",
+      "v Národním divadle",
+      "v Semaforu",
+      "v Divadle Járy Cimrmana"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-028",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kterému herci se přezdívalo „král komiků“?",
+    "answers": [
+      "Vlastovi Burianovi",
+      "Janu Werichovi",
+      "Oldřichu Novému",
+      "Miroslavu Horníčkovi"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-029",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém filmu z roku 1939 hrál Oldřich Nový slavnou roli?",
+    "answers": [
+      "Kristián",
+      "Hotel Modrá hvězda",
+      "Muži v offsidu",
+      "Saturnin"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-030",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Tornádo Lou ve filmu Limonádový Joe?",
+    "answers": [
+      "Květa Fialová",
+      "Olga Schoberová",
+      "Jiřina Bohdalová",
+      "Iva Janžurová"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-031",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál čarodějku Saxanu ve filmu Dívka na koštěti?",
+    "answers": [
+      "Petra Černocká",
+      "Libuše Šafránková",
+      "Jana Preissová",
+      "Iva Janžurová"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-032",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál Francina ve filmu Postřižiny?",
+    "answers": [
+      "Jiří Schmitzer",
+      "Jaromír Hanzlík",
+      "Rudolf Hrušínský",
+      "Josef Abrhám"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-033",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál strýce Pepina ve filmu Postřižiny?",
+    "answers": [
+      "Jaromír Hanzlík",
+      "Jiří Schmitzer",
+      "Petr Čepek",
+      "Pavel Zedníček"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-034",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál doktora Skružného ve filmu Vesničko má středisková?",
+    "answers": [
+      "Rudolf Hrušínský",
+      "Josef Somr",
+      "Petr Čepek",
+      "Jiří Schmitzer"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-035",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Se kterou herečkou byl ženatý Josef Abrhám?",
+    "answers": [
+      "s Libuší Šafránkovou",
+      "s Ivou Janžurovou",
+      "s Jiřinou Bohdalovou",
+      "s Danielou Kolářovou"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-036",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém městě se koná nejznámější český mezinárodní filmový festival?",
+    "answers": [
+      "v Karlových Varech",
+      "ve Zlíně",
+      "v Brně",
+      "v Olomouci"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czfilmmc-037",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jaký film natočil Miloš Forman v Hollywoodu a získal za něj Oscara?",
+    "answers": [
+      "Přelet nad kukaččím hnízdem",
+      "Hair",
+      "Ragtime",
+      "Lid versus Larry Flynt"
+    ],
+    "topic": "czech-film"
+  },
+  {
+    "id": "czmusic-001",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Karel Gott?",
+    "answer": 1939,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-002",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce zemřel Karel Gott?",
+    "answer": 2019,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-003",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kolik celkem slavíků (Zlatý a Český slavík) podle oficiálních čísel získal Karel Gott?",
+    "answer": 42,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-004",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodila Helena Vondráčková?",
+    "answer": 1947,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-005",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodila Marta Kubišová?",
+    "answer": 1942,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-006",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Waldemar Matuška?",
+    "answer": 1932,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-007",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodila Hana Zagorová?",
+    "answer": 1946,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-008",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Václav Neckář?",
+    "answer": 1943,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-009",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodila Lucie Bílá?",
+    "answer": 1966,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-010",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Karel Kryl?",
+    "answer": 1944,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-011",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce vznikla skupina Olympic?",
+    "answer": 1963,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-012",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce vznikla skupina The Plastic People of the Universe?",
+    "answer": 1968,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-013",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce vznikla skupina Lucie?",
+    "answer": 1985,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-014",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Bedřich Smetana?",
+    "answer": 1824,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-015",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Antonín Dvořák?",
+    "answer": 1841,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-016",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Leoš Janáček?",
+    "answer": 1854,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-017",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Bohuslav Martinů?",
+    "answer": 1890,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-018",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru opera Prodaná nevěsta?",
+    "answer": 1866,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-019",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce měla premiéru Dvořákova opera Rusalka?",
+    "answer": 1901,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-020",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce poprvé zazněla píseň Kde domov můj ve hře Fidlovačka?",
+    "answer": 1834,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-021",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ve kterém roce se Česko poprvé zúčastnilo soutěže Eurovize?",
+    "answer": 2007,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusic-022",
+    "type": "tip",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Na kolikátém místě skončil Mikolas Josef ve finále Eurovize 2018?",
+    "answer": 6,
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-001",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo nazpíval píseň Lady Carneval?",
+    "answers": [
+      "Karel Gott",
+      "Václav Neckář",
+      "Waldemar Matuška",
+      "Petr Janda"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-002",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Jaká přezdívka se ujala pro Karla Gotta?",
+    "answers": [
+      "Božský Kája",
+      "Zlatý Karel",
+      "Pražský slavík",
+      "Král popu"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-003",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kterou zemi reprezentoval Karel Gott na Eurovizi v roce 1968?",
+    "answers": [
+      "Rakousko",
+      "Československo",
+      "Německo",
+      "Švýcarsko"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-004",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo nazpíval Modlitbu pro Martu?",
+    "answers": [
+      "Marta Kubišová",
+      "Helena Vondráčková",
+      "Hana Zagorová",
+      "Eva Pilarová"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-005",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je autorem a interpretem písně Bratříčku, zavírej vrátka?",
+    "answers": [
+      "Karel Kryl",
+      "Jaromír Nohavica",
+      "Vladimír Mišík",
+      "Michal Tučný"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-006",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo nazpíval píseň Jožin z bažin?",
+    "answers": [
+      "Ivan Mládek",
+      "Michal David",
+      "Petr Kotvald",
+      "Jiří Schelinger"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-007",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Jak se jmenuje kapela Ivana Mládka?",
+    "answers": [
+      "Banjo Band",
+      "Bacily",
+      "Olympic",
+      "Rangers"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-008",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo nepatřil do skupiny Golden Kids?",
+    "answers": [
+      "Hana Zagorová",
+      "Marta Kubišová",
+      "Helena Vondráčková",
+      "Václav Neckář"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-009",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Jak se jmenovala doprovodná skupina Václava Neckáře?",
+    "answers": [
+      "Bacily",
+      "Rebels",
+      "Matadors",
+      "Flamingo"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-010",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo nazpíval píseň Dlouhá noc?",
+    "answers": [
+      "Helena Vondráčková",
+      "Hana Zagorová",
+      "Lucie Bílá",
+      "Marie Rottrová"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-011",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo nazpíval píseň Duhová víla?",
+    "answers": [
+      "Hana Zagorová",
+      "Helena Vondráčková",
+      "Marta Kubišová",
+      "Iveta Bartošová"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-012",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo nazpíval píseň Slavíci z Madridu?",
+    "answers": [
+      "Waldemar Matuška",
+      "Karel Gott",
+      "Václav Neckář",
+      "Pavel Bobek"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-013",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kterému hudebnímu žánru se věnoval Michal Tučný?",
+    "answers": [
+      "country",
+      "heavy metal",
+      "jazz",
+      "opera"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-014",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Jaké je skutečné jméno zpěvačky Lucie Bílé?",
+    "answers": [
+      "Hana Zaňáková",
+      "Lucie Bílková",
+      "Hana Bílá",
+      "Jana Zaňková"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-015",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je frontmanem skupiny Olympic?",
+    "answers": [
+      "Petr Janda",
+      "David Koller",
+      "Josef Vojtek",
+      "Richard Krajčo"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-016",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je zpěvákem skupiny Kabát?",
+    "answers": [
+      "Josef Vojtek",
+      "Petr Janda",
+      "Michal Malátný",
+      "David Koller"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-017",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je zpěvákem skupiny Kryštof?",
+    "answers": [
+      "Richard Krajčo",
+      "Michal Malátný",
+      "Tomáš Klus",
+      "Dan Bárta"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-018",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je zpěvákem skupiny Chinaski?",
+    "answers": [
+      "Michal Malátný",
+      "Richard Krajčo",
+      "Josef Vojtek",
+      "Petr Fiala"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-019",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je zpěvákem skupiny Mňága a Žďorp?",
+    "answers": [
+      "Petr Fiala",
+      "Jan Haubert",
+      "David Koller",
+      "Ondřej Hejma"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-020",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je zpěvákem skupiny Tři sestry?",
+    "answers": [
+      "Lou Fanánek Hagen",
+      "Jan Haubert",
+      "Josef Vojtek",
+      "Petr Fiala"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-021",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo je zpěvákem skupiny Visací zámek?",
+    "answers": [
+      "Jan Haubert",
+      "Lou Fanánek Hagen",
+      "Michal Malátný",
+      "Ondřej Hejma"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-022",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Který zpěvák byl členem skupiny Lucie?",
+    "answers": [
+      "David Koller",
+      "Richard Krajčo",
+      "Petr Janda",
+      "Josef Vojtek"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-023",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kterou píseň nazpívala skupina Olympic?",
+    "answers": [
+      "Jasná zpráva",
+      "Jožin z bažin",
+      "Lady Carneval",
+      "Modlitba pro Martu"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-024",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Z kterého města pochází písničkář Jaromír Nohavica?",
+    "answers": [
+      "z Ostravy",
+      "z Brna",
+      "z Plzně",
+      "z Prahy"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-025",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Která kapela reprezentovala Česko na Eurovizi v roce 2007?",
+    "answers": [
+      "Kabát",
+      "Lucie",
+      "Olympic",
+      "Chinaski"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-026",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "S jakou písní reprezentoval Mikolas Josef Česko na Eurovizi 2018?",
+    "answers": [
+      "Lie to Me",
+      "My Turn",
+      "Friend of a Friend",
+      "Hope Never Dies"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-027",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo napsal hudbu k české hymně Kde domov můj?",
+    "answers": [
+      "František Škroup",
+      "Bedřich Smetana",
+      "Antonín Dvořák",
+      "Josef Suk"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-028",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo napsal text české hymny Kde domov můj?",
+    "answers": [
+      "Josef Kajetán Tyl",
+      "Karel Jaromír Erben",
+      "Jan Neruda",
+      "Karel Hynek Mácha"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-029",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Ze které hry pochází česká hymna?",
+    "answers": [
+      "Fidlovačka",
+      "Strakonický dudák",
+      "Lucerna",
+      "Maryša"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-030",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kde se narodil Bedřich Smetana?",
+    "answers": [
+      "v Litomyšli",
+      "v Nelahozevsi",
+      "v Hukvaldech",
+      "v Poličce"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-031",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kde se narodil Antonín Dvořák?",
+    "answers": [
+      "v Nelahozevsi",
+      "v Litomyšli",
+      "v Hukvaldech",
+      "v Poličce"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-032",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kde se narodil Leoš Janáček?",
+    "answers": [
+      "v Hukvaldech",
+      "v Poličce",
+      "v Litomyšli",
+      "v Nelahozevsi"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-033",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kde se narodil Bohuslav Martinů?",
+    "answers": [
+      "v Poličce",
+      "v Hukvaldech",
+      "v Nelahozevsi",
+      "v Litomyšli"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-034",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Která symfonická báseň je druhou částí Smetanova cyklu Má vlast?",
+    "answers": [
+      "Vltava",
+      "Vyšehrad",
+      "Šárka",
+      "Blaník"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-035",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kterým dílem tradičně začíná festival Pražské jaro?",
+    "answers": [
+      "Má vlast",
+      "Rusalka",
+      "Novosvětská symfonie",
+      "Prodaná nevěsta"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-036",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo složil hudbu k pohádce Tři oříšky pro Popelku?",
+    "answers": [
+      "Karel Svoboda",
+      "Jaroslav Uhlíř",
+      "Zdeněk Liška",
+      "Petr Hapka"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "czmusicmc-037",
+    "type": "mc",
+    "category": 1,
+    "difficulty": 1,
+    "question": "Kdo složil Slovanské tance?",
+    "answers": [
+      "Antonín Dvořák",
+      "Bedřich Smetana",
+      "Leoš Janáček",
+      "Josef Suk"
+    ],
+    "topic": "czech-music"
+  },
+  {
+    "id": "columbo-001",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce se narodil Peter Falk, představitel poručíka Columba?",
+    "answer": 1927,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-002",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce zemřel Peter Falk?",
+    "answer": 2011,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-003",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce vznikl první pilotní film o Columbovi Recept na vraždu?",
+    "answer": 1968,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-004",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce začal Columbo vycházet jako pravidelný seriál?",
+    "answer": 1971,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-005",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ve kterém roce vznikla poslední epizoda Columba?",
+    "answer": 2003,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-006",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kolik epizod Columba celkem vzniklo?",
+    "answer": 69,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-007",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kolik cen Emmy získal Peter Falk za roli Columba?",
+    "answer": 4,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-008",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "V kolika letech přišel Peter Falk o oko?",
+    "answer": 3,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-009",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kolikrát si zahrál vraha v Columbovi Patrick McGoohan?",
+    "answer": 4,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbo-010",
+    "type": "tip",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kolikrát si zahrál vraha v Columbovi Jack Cassidy?",
+    "answer": 3,
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-001",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál poručíka Columba?",
+    "answers": [
+      "Peter Falk",
+      "Telly Savalas",
+      "Raymond Burr",
+      "Jack Lemmon"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-002",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jakou hodnost má Columbo?",
+    "answers": [
+      "poručík",
+      "seržant",
+      "kapitán",
+      "inspektor"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-003",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "U policie kterého města Columbo slouží?",
+    "answers": [
+      "Los Angeles",
+      "New York",
+      "San Francisco",
+      "Chicago"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-004",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Na kterém oddělení Columbo pracuje?",
+    "answers": [
+      "na oddělení vražd",
+      "na protidrogovém oddělení",
+      "na dopravní policii",
+      "na oddělení podvodů"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-005",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jakou větu Columbo proslavil, když se vrací ve dveřích?",
+    "answers": [
+      "Ještě jedna věc…",
+      "Elementární, milý Watsone.",
+      "Vraždu jsem vyřešil.",
+      "Mám vás!"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-006",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jaký kus oblečení je typický pro Columba?",
+    "answers": [
+      "zmačkaný plášť do deště",
+      "buřinka",
+      "kostkovaná čepice",
+      "kožená bunda"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-007",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Co Columbo neustále kouří?",
+    "answers": [
+      "doutník",
+      "dýmku",
+      "cigarety",
+      "nic, nekouří"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-008",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jakou značkou auta jezdí Columbo?",
+    "answers": [
+      "Peugeot",
+      "Ford",
+      "Cadillac",
+      "Volkswagen"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-009",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jaký pes patří Columbovi?",
+    "answers": [
+      "baset",
+      "jezevčík",
+      "bernardýn",
+      "pudl"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-010",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jak Columbo říká svému psovi?",
+    "answers": [
+      "Pes",
+      "Rex",
+      "Baryk",
+      "Lord"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-011",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kterou postavu v seriálu nikdy neuvidíme, přestože o ní Columbo pořád mluví?",
+    "answers": [
+      "jeho manželku",
+      "jeho šéfa",
+      "jeho bratra",
+      "jeho psa"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-012",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Čím je výjimečná stavba většiny epizod Columba?",
+    "answers": [
+      "divák zná vraha od začátku",
+      "vrah se nikdy nenajde",
+      "každý díl je dvojdílný",
+      "vyšetřování vypráví vrah"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-013",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Které jídlo Columbo miluje?",
+    "answers": [
+      "chilli",
+      "pizzu",
+      "hamburgery",
+      "sushi"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-014",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jaký původ má rodina poručíka Columba?",
+    "answers": [
+      "italský",
+      "irský",
+      "polský",
+      "řecký"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-015",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo vytvořil postavu Columba?",
+    "answers": [
+      "Richard Levinson a William Link",
+      "Agatha Christie",
+      "Steven Spielberg a George Lucas",
+      "Alfred Hitchcock"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-016",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Který slavný režisér natočil v roce 1971 epizodu Columba Vražda podle knihy?",
+    "answers": [
+      "Steven Spielberg",
+      "George Lucas",
+      "Martin Scorsese",
+      "Francis Ford Coppola"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-017",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jaké křestní jméno je vidět na Columbově služebním průkazu?",
+    "answers": [
+      "Frank",
+      "Peter",
+      "John",
+      "Tony"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-018",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "O které oko přišel Peter Falk v dětství?",
+    "answers": [
+      "o pravé",
+      "o levé",
+      "o obě",
+      "oko mu nakonec zachránili"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-019",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Který herec hrál v Columbovi vraha a některé epizody i režíroval?",
+    "answers": [
+      "Patrick McGoohan",
+      "Jack Cassidy",
+      "Robert Culp",
+      "William Shatner"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-020",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Jak se jmenoval spin-off seriál o Columbově manželce?",
+    "answers": [
+      "Paní Columbová",
+      "Columbova rodina",
+      "Dcera Columba",
+      "Columbo v sukni"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-021",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Kdo hrál titulní roli v seriálu Paní Columbová?",
+    "answers": [
+      "Kate Mulgrew",
+      "Angela Lansbury",
+      "Jane Fonda",
+      "Meryl Streep"
+    ],
+    "topic": "columbo"
+  },
+  {
+    "id": "columbomc-022",
+    "type": "mc",
+    "category": 9,
+    "difficulty": 1,
+    "question": "Ze které země pochází značka Columbova auta?",
+    "answers": [
+      "z Francie",
+      "z Itálie",
+      "z Německa",
+      "z USA"
+    ],
+    "topic": "columbo"
   }
 ]

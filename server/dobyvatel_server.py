@@ -15,7 +15,6 @@ from urllib.parse import parse_qs, urlsplit
 KEY = bytes(range(1, 33))
 MASK = 0xFFFFFFFF
 sessions: dict[str, dict[str, str]] = {}
-login_tickets: dict[str, dict[str, object]] = {}
 web_tokens: dict[str, dict[str, object]] = {}
 DATA_DIR = os.environ.get('DOBYVATEL_DATA_DIR', os.path.join(os.path.dirname(__file__), 'data'))
 ACCOUNTS_FILE = os.path.join(DATA_DIR, 'accounts.json')
@@ -24,11 +23,21 @@ QUESTIONS_FILE = os.environ.get(
     'DOBYVATEL_QUESTIONS_FILE', os.path.join(os.path.dirname(__file__), 'questions_cz.json'))
 # `gfx/maps/cz.swf` exports MARKER1..MARKER15 and Semu.map_areanum is 15.
 MAP_AREA_COUNT = 15
-# Three areas are occupied by the players' starting castles.  The old value of
-# three was only a short smoke-test match and made the production game end after
-# three questions.  A normal free-conquest phase fills all twelve neutral areas.
-MATCH_ROUNDS = max(1, int(os.environ.get(
-    'DOBYVATEL_MATCH_ROUNDS', str(MAP_AREA_COUNT - 3))))
+# The NEIGHBOURS text field of gfx/maps/cz.swf (Map.as feeds it to Semu.SetMap).
+CZ_NEIGHBOURS: dict[int, tuple[int, ...]] = {
+    1: (2, 4), 2: (1, 3, 4, 5, 7), 3: (2, 7, 8), 4: (1, 2, 5, 9),
+    5: (2, 4, 6, 7, 9), 6: (5, 7), 7: (2, 3, 5, 6, 8, 9, 10, 11), 8: (3, 7, 11),
+    9: (4, 5, 7, 10, 14), 10: (7, 9, 11, 14), 11: (7, 8, 10, 12, 14),
+    12: (11, 13, 14, 15), 13: (12, 15), 14: (9, 10, 11, 12, 15), 15: (12, 13, 14),
+}
+# Game rule 0 is the long campaign (6 war rounds), rule 1 the blitz (4 rounds).
+# These are Config.longrulesorder / Semu.rotation and Semu.warorderstart.
+LONG_ORDER = '123231312132213321'
+SHORT_WAR_ORDER = '123231312444'
+CMD_TIMEOUT = 30
+# A human command is completed server-side if the client never answers.
+CMD_GRACE = 30
+BOT_DELAY = (2.5, 6.0)
 account_lock = threading.RLock()
 friendly_lock = threading.RLock()
 friendly_rooms: dict[str, dict[str, object]] = {}
@@ -77,6 +86,32 @@ def _select_question(game: dict[str, object]) -> dict[str, object]:
 def _current_question(game: dict[str, object]) -> dict[str, object]:
     question = game.get('question')
     return question if isinstance(question, dict) else _select_question(game)
+
+def _load_mc_questions() -> list[dict[str, object]]:
+    try:
+        with open(QUESTIONS_FILE, encoding='utf-8') as fh:
+            values = json.load(fh)
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        values = []
+    valid = [item for item in (values if isinstance(values, list) else [])
+             if isinstance(item, dict) and item.get('type') == 'mc' and
+             str(item.get('question', '')).strip() and
+             isinstance(item.get('answers'), list) and len(item['answers']) == 4]
+    return valid or [{'id': 'fallback-mc', 'type': 'mc', 'category': 4,
+                      'question': 'Kdo byl prvním prezidentem Československa?',
+                      'answers': ['Tomáš Garrigue Masaryk', 'Edvard Beneš',
+                                  'Emil Hácha', 'Klement Gottwald']}]
+
+def _select_mc_question(game: dict[str, object]) -> dict[str, object]:
+    """Choose a four-option question; the first stored answer is the correct one."""
+    questions = _load_mc_questions()
+    history = game.setdefault('mc_history', [])
+    recent = set(history[-12:])
+    candidates = [q for q in questions if str(q.get('id')) not in recent] or questions
+    question = dict(secrets.choice(candidates))
+    history.append(str(question.get('id', '')))
+    game['mc_history'] = history[-12:]
+    return question
 
 def _settings() -> dict[str, object]:
     """Read settings on demand so Server Manager changes take effect live."""
@@ -156,6 +191,10 @@ def _friendly_detach(cid: str, *, reopen: bool = True) -> None:
     """Remove a connection from its shared room and return it to the lobby."""
     session = sessions.get(cid)
     if not session: return
+    started = friendly_rooms.get(str(session.get('friendly_room', '')))
+    if started and started.get('started'):
+        _game_leave(started, cid)
+        return
     room_id = session.pop('friendly_room', '')
     room = friendly_rooms.get(room_id)
     session.update({'screen': 'WAIT', 'roomsel': '0'})
@@ -223,32 +262,48 @@ def _friendly_room_tag(room: dict[str, object]) -> str:
     values = dict(active.attrib); values.pop('STARTDELAY', None)
     return '<SEPROOM ' + attrs(**values) + ' />'
 
+def _room_rule(room: dict[str, object]) -> int:
+    """Friendly RULES="2" and lobby room 2 are the long campaign (game rule 0)."""
+    return 0 if str(room.get('rules', '1')) == '2' else 1
+
+def _new_match(rule: int) -> dict[str, object]:
+    return {
+        'rule': rule, 'state': 11, 'round': 1, 'phase': 0, 'lpnum': 0,
+        'nextplayer': 0, 'offender': 0, 'defender': 0, 'baseattack': False,
+        'available': 0, 'warorder': LONG_ORDER if rule == 0 else SHORT_WAR_ORDER,
+        'fao': '',
+        'players': [None] + [{'points': 0, 'base': 0, 'basestate': 0, 'selection': 0,
+                              'answer': -1, 'tip': None, 'tiptime': 0.0,
+                              'passive': False, 'deadtime': 0.0, 'cmd': '',
+                              'cmd_tag': '', 'cmd_due': 0.0} for _ in range(3)],
+        'areas': [None] + [{'owner': 0, 'value': 0, 'base': False, 'fortress': False}
+                           for _ in range(MAP_AREA_COUNT)],
+        'tiporder': [], 'tipwinorder': [], 'tipstart': 0.0, 'expect': set(),
+        'question': None, 'mc_good': 0, 'tag_question': '', 'tag_results': '',
+        'ready': set(), 'ready_all': True, 'view': None, 'game_recorded': False,
+    }
+
 def _friendly_game_setup(room: dict[str, object]) -> None:
-    game = {'stage': 'prepare', 'ready': set(), 'bases': {}, 'claims': {},
-            'answers': {}, 'round': 0, 'winner': 1, 'free_area': 0,
-            'game_recorded': False}
-    room['game'] = game; room['started'] = True
+    room['game'] = _new_match(_room_rule(room)); room['started'] = True
     for cid in _friendly_members(room):
-        sessions[cid].update({'screen': 'MAP_WD', 'game_stage': 'prepare',
-                              'listen_count': '0', 'game_recorded': '0'})
-    _friendly_mark(room)
+        sessions[cid].update({'screen': 'MAP_WD', 'listen_count': '0',
+                              'game_recorded': '0'})
+    _game_handle(room)
     _friendly_mark_lobbies()
 
 def _solo_game_setup(cid: str) -> dict[str, object]:
     """Represent a player-versus-two-bots match with the shared state machine."""
+    session = sessions[cid]
     room: dict[str, object] = {
-        'id': 1, 'rules': '2', 'qcats': '', 'code': '', 'owner': cid,
-        'members': [cid], 'started': True,
+        'id': 1, 'rules': '2' if session.get('roomsel') == '2' else '1',
+        'qcats': '', 'code': '', 'owner': cid, 'members': [cid], 'started': True,
         'slots': [{'kind': 'human', 'cid': cid}, {'kind': 'bot'}, {'kind': 'bot'}],
         'generation': 0,
-        'game': {'stage': 'prepare', 'ready': set(), 'bases': {}, 'claims': {},
-                 'answers': {}, 'round': 0, 'winner': 1, 'free_area': 0,
-                 'game_recorded': False},
     }
-    session = sessions[cid]
+    room['game'] = _new_match(_room_rule(room))
     session.update({'screen': 'MAP_WD', 'listen_count': '0', 'solo_room': room,
                     'game_recorded': '0'})
-    _friendly_mark(room)
+    _game_handle(room)
     return room
 
 def _active_game_room(cid: str) -> dict[str, object] | None:
@@ -278,104 +333,557 @@ def _friendly_is_bot(room: dict[str, object], slot: int) -> bool:
     item = slots[slot - 1]
     return isinstance(item, dict) and str(item.get('cid', '')) not in sessions
 
-def _game_available_areas(game: dict[str, object]) -> list[int]:
-    """Areas which the 20-area Flash map may currently select."""
-    occupied = {int(area) for area in dict(game.get('bases', {})).values()}
-    occupied.update(int(area) for area in dict(game.get('claims', {})))
-    return [area for area in range(1, MAP_AREA_COUNT + 1) if area not in occupied]
+# Match engine: a multi-player port of the client's embedded Semu.HandleGamePhase.
+# Each phase emits one STATE snapshot; the next phase runs once every connected
+# human acknowledged that snapshot (READY), or when an awaited command arrives.
 
-def _game_available_mask(game: dict[str, object]) -> int:
+def _area_bits(mask: int) -> list[int]:
+    return [n for n in range(1, MAP_AREA_COUNT + 1) if mask >> (n - 1) & 1]
+
+def _random_area(mask: int) -> int:
+    choices = _area_bits(mask)
+    return secrets.choice(choices) if choices else 0
+
+def _free_area_count(game: dict[str, object]) -> int:
+    return sum(1 for area in game['areas'][1:] if area['owner'] == 0)
+
+def _available_areas(game: dict[str, object], slot: int) -> int:
+    areas, players, state = game['areas'], game['players'], game['state']
+    own: set[int] = set(); opponents: set[int] = set()
+    for n in range(1, MAP_AREA_COUNT + 1):
+        owner = areas[n]['owner']
+        if owner == slot: own.update(CZ_NEIGHBOURS[n])
+        elif owner: opponents.update(CZ_NEIGHBOURS[n])
+    selected = {players[s]['selection'] for s in range(1, 4)}
     mask = 0
-    for area in _game_available_areas(game):
-        mask |= 1 << (area - 1)
+    for n in range(1, MAP_AREA_COUNT + 1):
+        area = areas[n]
+        if state == 1:
+            ok = area['owner'] == 0 and n not in opponents
+        elif state in (2, 3):
+            ok = area['owner'] == 0 and n in own and n not in selected
+        elif game['rule'] == 0:
+            # Attacking your own damaged castle rebuilds a tower.
+            ok = ((area['owner'] != slot and n in own) or
+                  (area['owner'] == slot and area['base'] and
+                   players[slot]['basestate'] > 0))
+        else:
+            ok = area['owner'] != slot and (game['round'] >= 4 or n in own)
+        if ok: mask |= 1 << (n - 1)
+    if not mask:
+        for n in range(1, MAP_AREA_COUNT + 1):
+            area = areas[n]
+            if state in (2, 3): ok = area['owner'] == 0 and n not in selected
+            else: ok = area['owner'] != slot and not area['base']
+            if ok: mask |= 1 << (n - 1)
     return mask
 
-def _encode_base(area: object, base_state: int = 0) -> int:
-    """Encode the client B byte: low 5 bits area, high 2 bits damage state."""
-    value = max(0, min(31, int(area)))
-    return value | ((max(0, min(3, int(base_state))) & 3) << 6)
+def _set_state(game: dict[str, object], state: int, rnd: int, phase: int) -> None:
+    game.update({'state': state, 'round': rnd, 'phase': phase})
 
-def _game_points(game: dict[str, object]) -> list[int]:
-    bases = dict(game.get('bases', {})); claims = dict(game.get('claims', {}))
-    return [(1000 if str(slot) in bases else 0) +
-            200 * sum(1 for owner in claims.values() if int(owner) == slot)
-            for slot in range(1, 4)]
+def _reset_selections(game: dict[str, object]) -> None:
+    for slot in range(1, 4): game['players'][slot]['selection'] = 0
+    game['available'] = 0
 
-
-def _friendly_complete_bot_selection(room: dict[str, object]) -> None:
-    """Complete an AI base/conquest choice after its animation has started.
-
-    This is called by the existing listener poll (not a background worker), and
-    changes the generation only when a real selection result becomes available.
-    """
-    game = room.get('game')
-    if not isinstance(game, dict) or game.get('stage') not in ('select', 'free_select'):
-        return
-    slot = int(game.get('next_player', 0))
-    if not _friendly_is_bot(room, slot): return
-    due = game.get('bot_select_due')
-    if due is None:
-        game['bot_select_due'] = time.monotonic() + 2.5
-        return
-    if time.monotonic() < float(due): return
-    available = _game_available_areas(game)
-    if not available: return
-    area = secrets.choice(available)
-    if game.get('stage') == 'select':
-        bases = game.setdefault('bases', {})
-        bases[str(slot)] = area
-        game.update({'last_player': slot, 'next_player': slot,
-                     'stage': 'select_result', 'ready': set()})
+def _rotation_player(game: dict[str, object], rnd: int, lpnum: int) -> int:
+    if game['state'] == 2:
+        order = LONG_ORDER
     else:
-        claims = game.setdefault('claims', {})
-        claims[str(area)] = slot
-        game.update({'free_area': area, 'winner': slot, 'last_player': slot,
-                     'stage': 'free_result', 'ready': set()})
-    game.pop('bot_select_due', None)
+        if rnd == 4 and game['warorder'][9:10] == '4':
+            ranked = sorted(range(1, 4), key=lambda s: -game['players'][s]['points'])
+            game['warorder'] = game['warorder'][:9] + ''.join(map(str, ranked))
+        order = game['warorder']
+    index = (rnd - 1) * 3 + lpnum - 1
+    return int(order[index]) if 0 <= index < len(order) else 0
+
+def _war_rounds(game: dict[str, object]) -> int:
+    return 6 if game['state'] == 2 or game['rule'] == 0 else 4
+
+def _calc_next_player(game: dict[str, object]) -> None:
+    limit = _war_rounds(game)
+    while game['round'] <= limit:
+        game['lpnum'] += 1
+        if game['lpnum'] > 3:
+            game['round'] += 1; game['lpnum'] = 1
+        game['nextplayer'] = _rotation_player(game, game['round'], game['lpnum'])
+        if game['nextplayer'] > 0 and not game['players'][game['nextplayer']]['passive']:
+            return
+
+def _set_cmd(game: dict[str, object], slot: int, cmd: str, extra: str = '') -> None:
+    player = game['players'][slot]
+    player.update({'cmd': cmd, 'cmd_due': 0.0,
+                   'cmd_tag': f'<CMD CMD="{cmd}" {extra}TO="{CMD_TIMEOUT}" />'})
+
+def _clear_cmd(player: dict[str, object]) -> None:
+    player.update({'cmd': '', 'cmd_tag': '', 'cmd_due': 0.0})
+
+def _set_select_cmd(game: dict[str, object], slot: int) -> None:
+    game['available'] = _available_areas(game, slot)
+    helps = (' MAPHELPS="{AIRBORNE:-3,SUBJECT:-3,FORTRESS:-3}"'
+             if game['state'] != 1 else '')
+    _set_cmd(game, slot, 'SELECT', f'AVAILABLE="{game["available"]:06x}"{helps} ')
+
+def _prepare_answers(game: dict[str, object], slots: list[int]) -> None:
+    game.update({'tiporder': [], 'tipwinorder': [], 'tipstart': time.monotonic(),
+                 'expect': set(slots)})
+    for slot in range(1, 4):
+        game['players'][slot].update({'tip': None, 'tiptime': 0.0, 'answer': -1})
+
+def _ask_tip(game: dict[str, object], slots: list[int]) -> None:
+    question = _select_question(game)
+    _prepare_answers(game, slots)
+    game['tag_question'] = '<TIPQUESTION ' + attrs(
+        QUESTION=question['question'], ALLOWMARK=1,
+        THEME=int(question.get('category', 4)), HELP='{AVERAGE:-3,RANGE:-3}') + ' />'
+    for slot in slots:
+        _set_cmd(game, slot, 'TIP', f'PLAYERS="{len(slots)}" ')
+
+def _ask_mc(game: dict[str, object], slots: list[int],
+            opponents: dict[int, int] | None = None) -> None:
+    question = _select_mc_question(game)
+    options = [str(answer) for answer in question['answers']]
+    correct = options[0]
+    secrets.SystemRandom().shuffle(options)
+    game['mc_good'] = options.index(correct) + 1
+    _prepare_answers(game, slots)
+    game['tag_question'] = '<QUESTION ' + attrs(
+        QUESTION=question['question'], ALLOWMARK=1,
+        THEME=int(question.get('category', 4)),
+        OP1=options[0], OP2=options[1], OP3=options[2], OP4=options[3],
+        HELP='{HALF:-3,ANSWERS:-3}') + ' />'
+    for slot in slots:
+        extra = f'OPPONENT="{opponents[slot]}" ' if opponents else ''
+        _set_cmd(game, slot, 'ANSWER', extra)
+
+def _all_answered(game: dict[str, object], kind: str) -> bool:
+    players = game['players']
+    if kind == 'tip':
+        return all(slot in game['tiporder'] for slot in game['expect'])
+    return all(players[slot]['answer'] >= 0 for slot in game['expect'])
+
+def _tip_distance(game: dict[str, object], slot: int) -> int:
+    tip = game['players'][slot]['tip']
+    return 10**12 if tip is None else abs(tip - int(game['question']['answer']))
+
+def _rank_tips(game: dict[str, object]) -> None:
+    players = game['players']
+    game['tipwinorder'] = sorted(game['tiporder'], key=lambda s: (
+        _tip_distance(game, s), players[s]['tiptime']))
+
+def _tip_tags(game: dict[str, object]) -> str:
+    values: dict[str, object] = {'TIMEORDER': ''.join(map(str, game['tiporder']))}
+    for slot in game['tiporder']:
+        player = game['players'][slot]; diff = _tip_distance(game, slot)
+        values[f'T{slot}'] = f"{max(0.0, player['tiptime'] - game['tipstart']):.3f}"
+        values[f'V{slot}'] = player['tip'] if player['tip'] is not None else 0
+        values[f'A{slot}'] = 1 if diff > 500 else round(100 - 100 * diff / 500)
+    order = game['tipwinorder']
+    return ('<TIPINFO ' + attrs(**values) + ' />' +
+            '<TIPRESULT ' + attrs(WINNER=order[0] if order else 0,
+                                  SECOND=order[1] if len(order) > 1 else 0,
+                                  GOOD=int(game['question']['answer'])) + ' />')
+
+def _answer_result_tag(game: dict[str, object]) -> str:
+    values: dict[str, object] = {}
+    for slot in range(1, 4):
+        answer = game['players'][slot]['answer']
+        if answer >= 0: values[f'PLAYER{slot}'] = answer
+    values['GOOD'] = game['mc_good']
+    return '<ANSWERRESULT ' + attrs(**values) + ' />'
+
+def _occupy(game: dict[str, object], area_number: int, slot: int) -> None:
+    area = game['areas'][area_number]; players = game['players']
+    old = area['owner']
+    if old != slot:
+        if old: players[old]['points'] -= area['value']
+        area['owner'] = slot
+        if game['state'] == 4:
+            if area['value'] < 1000: area['value'] = 400
+        else:
+            area['value'] = 200
+        players[slot]['points'] += area['value']
+    else:
+        players[slot]['points'] += 100
+
+def _defeat(game: dict[str, object], offender: int, defender: int) -> None:
+    for area in game['areas'][1:]:
+        if area['owner'] == defender:
+            area['owner'] = offender; area['base'] = False
+    players = game['players']
+    players[offender]['points'] += players[defender]['points']
+    players[defender].update({'points': 0, 'passive': True,
+                              'deadtime': time.monotonic()})
+
+def _equal_points(game: dict[str, object]) -> int:
+    points = [game['players'][slot]['points'] for slot in range(1, 4)]
+    pairs = sum(1 for a, b in ((0, 1), (0, 2), (1, 2))
+                if points[a] > 0 and points[a] == points[b])
+    return 2 if pairs == 1 else pairs
+
+def _tied_slots(game: dict[str, object]) -> list[int]:
+    players = game['players']
+    return [n for n in range(1, 4) if any(
+        n != m and players[n]['points'] > 0 and players[n]['points'] == players[m]['points']
+        for m in range(1, 4))]
+
+def _placings(game: dict[str, object]) -> list[int]:
+    players = game['players']
+    return sorted(range(1, 4), key=lambda s: (
+        -players[s]['points'], 1 if players[s]['deadtime'] else 0,
+        -players[s]['deadtime']))
+
+def _active_players(game: dict[str, object]) -> int:
+    return sum(1 for slot in range(1, 4) if not game['players'][slot]['passive'])
+
+def _emit(room: dict[str, object], *, gameover: bool = False) -> None:
+    """Freeze the current match state as the next long-poll message."""
+    game = room['game']; players = game['players']; areas = game['areas']
+    area_codes = []
+    for n in range(1, MAP_AREA_COUNT + 1):
+        area = areas[n]; value = area['value']
+        code = (0 if value < 200 else 4 if value <= 200 else 3 if value <= 300 else
+                2 if value <= 400 else 1 if value == 1000 else 0)
+        area_codes.append(f"{area['owner'] + (code << 4) + (0x80 if area['fortress'] else 0):02x}")
+    cp = f"{game['lpnum']},{game['nextplayer']}"
+    if game['state'] == 4: cp += f",{game['defender']}"
+    state_attrs: dict[str, object] = {
+        'SCR': 'MAP_WD', 'ST': f"{game['state']},{game['round']},{game['phase']}",
+        'CP': cp, 'HC': '123', 'CHS': '0,0,0',
+        'PTS': ','.join(str(players[s]['points']) for s in range(1, 4)),
+        'SEL': ''.join(f"{max(0, players[s]['selection']):02x}" for s in range(1, 4)),
+        'B': ''.join(f"{players[s]['base'] + (players[s]['basestate'] << 6):02x}"
+                     for s in range(1, 4)),
+        'A': ''.join(area_codes), 'AA': f"{game['available']:06x}", 'UH': '0', 'RT': 'F',
+    }
+    if game['state'] == 4: state_attrs['WO'] = game['warorder']
+    if game['state'] == 3: state_attrs['FAO'] = game['fao']
+    game['view'] = {
+        'state': state_attrs, 'gameover': gameover,
+        'cmds': {s: players[s]['cmd_tag'] for s in range(1, 4)},
+        'extra': game['tag_question'] + game['tag_results'],
+    }
+    game['tag_question'] = ''
+    game['ready'] = set(); game['ready_all'] = False
+    now = time.monotonic()
+    for slot in range(1, 4):
+        player = players[slot]
+        if player['cmd'] and not player['cmd_due']:
+            player['cmd_due'] = now + (secrets.SystemRandom().uniform(*BOT_DELAY)
+                                       if _friendly_is_bot(room, slot)
+                                       else CMD_TIMEOUT + CMD_GRACE)
     _friendly_mark(room)
 
+def _war_win(game: dict[str, object]) -> None:
+    offender = game['players'][game['offender']]
+    area = game['areas'][offender['selection']]
+    if area['fortress']:
+        area['fortress'] = False; game['phase'] = 15
+    elif game['baseattack']:
+        game['players'][game['defender']]['basestate'] += 1; game['phase'] = 15
+    else:
+        _occupy(game, offender['selection'], game['offender'])
 
-def _friendly_advance_ready(room: dict[str, object], cid: str) -> None:
-    game = room.get('game');
-    if not isinstance(game, dict): return
-    ready = game.setdefault('ready', set())
-    if not isinstance(ready, set): ready = game['ready'] = set()
-    ready.add(cid)
+def _war_advance(game: dict[str, object]) -> None:
+    last_round = game['round']
+    _calc_next_player(game)
+    if _active_players(game) < 2 or game['round'] > _war_rounds(game):
+        _set_state(game, 5 if _equal_points(game) > 0 else 15, 0, 0)
+    elif game['round'] != last_round:
+        game['phase'] = 0
+    else:
+        game['phase'] = 1
+
+def _record_match(room: dict[str, object]) -> None:
+    game = room['game']
+    if game['game_recorded']: return
+    winner = _placings(game)[0]
+    for member in _friendly_humans(room):
+        record_game_complete(sessions[member], won=_friendly_slot(room, member) == winner)
+    game['game_recorded'] = True
+
+def _game_jump(room: dict[str, object], phase: int) -> None:
+    room['game']['phase'] = phase
+    _game_handle(room)
+
+def _game_handle(room: dict[str, object]) -> None:
+    game = room['game']; players = game['players']
+    state, phase = game['state'], game['phase']
+    if state == 11:
+        _emit(room); _set_state(game, 1, 0, 0)
+    elif state == 1:
+        # Only the long campaign has a castle picker (PhaseDisplay shows CASTLE
+        # clips for rule 0); blitz castles are placed randomly, as in Semu.
+        if phase == 0:
+            _emit(room); game['lpnum'] = 1
+            game['phase'] = 1 if game['rule'] == 0 else 3
+        elif phase == 1:
+            game['nextplayer'] = game['lpnum']
+            _set_select_cmd(game, game['nextplayer'])
+            _emit(room); game['phase'] = 3
+        elif phase == 3:
+            slot = game['nextplayer'] = game['lpnum']; player = players[slot]
+            if game['rule'] == 1:
+                game['available'] = _available_areas(game, slot)
+                player['selection'] = _random_area(game['available'])
+            if player['selection'] > 0:
+                area = game['areas'][player['selection']]
+                area.update({'base': True, 'owner': slot, 'value': 1000})
+                player['base'] = player['selection']; player['points'] += 1000
+                _emit(room)
+                game['lpnum'] += 1
+                if game['lpnum'] > 3:
+                    _set_state(game, 2 if game['rule'] == 0 else 3, 1, 0)
+                else:
+                    game['phase'] = 1 if game['rule'] == 0 else 3
+    elif state == 2:
+        if phase == 0:
+            game['lpnum'] = 0; game['nextplayer'] = 0; _reset_selections(game)
+            _emit(room); game['phase'] = 1
+        elif phase == 1:
+            _calc_next_player(game); slot = game['nextplayer']
+            game['available'] = _available_areas(game, slot)
+            if len(_area_bits(game['available'])) <= 1:
+                players[slot]['selection'] = _random_area(game['available']) or -1
+                _game_jump(room, 3)
+            else:
+                _set_select_cmd(game, slot); _emit(room); game['phase'] = 3
+        elif phase == 3:
+            if players[game['nextplayer']]['selection'] != 0:
+                _emit(room)
+                done = all(players[s]['selection'] != 0 for s in range(1, 4))
+                game['phase'] = 4 if done else 1
+        elif phase == 4:
+            _ask_mc(game, [1, 2, 3]); _emit(room); game['phase'] = 5
+        elif phase == 5:
+            if _all_answered(game, 'mc'): _game_jump(room, 6)
+        elif phase == 6:
+            game['tag_results'] = _answer_result_tag(game); _emit(room); game['phase'] = 7
+        elif phase == 7:
+            game['tag_results'] = ''
+            for slot in range(1, 4):
+                player = players[slot]
+                if player['selection'] > 0 and player['answer'] == game['mc_good']:
+                    _occupy(game, player['selection'], slot)
+            _emit(room)
+            free = _free_area_count(game)
+            if free < 1: _set_state(game, 4, 1, 0)
+            elif free < 3 or game['round'] >= 6: _set_state(game, 3, 1, 0)
+            else: _set_state(game, 2, game['round'] + 1, 0)
+    elif state == 3:
+        if phase == 0:
+            game.update({'lpnum': 0, 'nextplayer': 0, 'tag_results': ''})
+            _reset_selections(game); _emit(room); game['phase'] = 1
+        elif phase == 1:
+            _ask_tip(game, [1, 2, 3]); _emit(room); game['phase'] = 2
+        elif phase == 2:
+            if _all_answered(game, 'tip'): _game_jump(room, 3)
+        elif phase == 3:
+            _rank_tips(game); order = game['tipwinorder']
+            game['tag_results'] = _tip_tags(game)
+            game['nextplayer'] = order[0]; game['lpnum'] = 1
+            game['fao'] += str(order[0])
+            if game['rule'] == 1: game['fao'] += f'{order[0]}{order[1]}'
+            _emit(room); game['phase'] = 4
+        elif phase == 4:
+            game['tag_results'] = ''; _reset_selections(game)
+            slot = game['nextplayer']
+            game['available'] = _available_areas(game, slot)
+            if len(_area_bits(game['available'])) == 1:
+                players[slot]['selection'] = _random_area(game['available'])
+                _game_jump(room, 5)
+                return
+            _set_select_cmd(game, slot); _emit(room); game['phase'] = 5
+        elif phase == 5:
+            slot = game['nextplayer']
+            if players[slot]['selection'] > 0:
+                _occupy(game, players[slot]['selection'], slot)
+                _game_jump(room, 6)
+        elif phase == 6:
+            _emit(room)
+            if game['rule'] == 0:
+                if _free_area_count(game) <= 0: _set_state(game, 4, 1, 0)
+                else: game['round'] += 1; game['phase'] = 0
+                return
+            game['lpnum'] += 1
+            if _free_area_count(game) <= 0:
+                _set_state(game, 4, 1, 0)
+            elif game['lpnum'] > 3:
+                game['round'] += 1; game['phase'] = 0
+            else:
+                order = game['tipwinorder']
+                game['nextplayer'] = order[1] if game['lpnum'] == 3 else order[0]
+                game['phase'] = 4
+    elif state == 4:
+        offender, defender = game['offender'], game['defender']
+        if phase == 0:
+            game['lpnum'] = 0; _calc_next_player(game); _reset_selections(game)
+            game['tag_results'] = ''; _emit(room); game['phase'] = 1
+        elif phase == 1:
+            _reset_selections(game); _set_select_cmd(game, game['nextplayer'])
+            if not game['available']:
+                _clear_cmd(players[game['nextplayer']])
+                _war_advance(game); _game_handle(room)
+                return
+            _emit(room); game['phase'] = 2
+        elif phase == 2:
+            player = players[game['nextplayer']]
+            if player['selection'] > 0:
+                area = game['areas'][player['selection']]
+                game.update({'offender': game['nextplayer'], 'defender': area['owner'],
+                             'baseattack': area['base']})
+                _game_jump(room, 3)
+        elif phase == 3:
+            _emit(room); game['phase'] = 4
+        elif phase == 4:
+            slots = [offender] if offender == defender else [offender, defender]
+            _ask_mc(game, slots, {offender: defender, defender: offender})
+            _emit(room); game['phase'] = 5
+        elif phase == 5:
+            if _all_answered(game, 'mc'): _game_jump(room, 6)
+        elif phase == 6:
+            game['tag_results'] = _answer_result_tag(game); _emit(room)
+            off_good = players[offender]['answer'] == game['mc_good']
+            def_good = players[defender]['answer'] == game['mc_good']
+            game['phase'] = 21
+            if not off_good:
+                if def_good: players[defender]['points'] += 100
+            elif offender == defender:
+                players[offender]['basestate'] = max(0, players[offender]['basestate'] - 1)
+                game['phase'] = 17
+            elif not def_good:
+                _war_win(game)
+            else:
+                game['phase'] = 10
+        elif phase == 10:
+            game['tag_results'] = ''; _ask_tip(game, [offender, defender])
+            _emit(room); game['phase'] = 11
+        elif phase == 11:
+            if _all_answered(game, 'tip'): _game_jump(room, 12)
+        elif phase == 12:
+            _rank_tips(game); game['tag_results'] = _tip_tags(game); _emit(room)
+            game['phase'] = 21
+            if game['tipwinorder'][0] == offender: _war_win(game)
+            else: players[defender]['points'] += 100
+        elif phase == 15:
+            game['tag_results'] = ''; _emit(room)
+            if players[defender]['basestate'] > 2:
+                _defeat(game, offender, defender); game['phase'] = 21
+            else:
+                game['phase'] = 4
+        elif phase == 17:
+            game['tag_results'] = ''; _emit(room)
+            game['phase'] = 4 if players[offender]['basestate'] > 0 else 21
+        elif phase == 21:
+            game['tag_results'] = ''; _emit(room); _war_advance(game)
+    elif state == 5:
+        if phase == 0:
+            game.update({'lpnum': 0, 'nextplayer': 0, 'tag_results': ''})
+            _reset_selections(game); _emit(room); game['phase'] = 1
+        elif phase == 1:
+            _ask_tip(game, _tied_slots(game)); _emit(room); game['phase'] = 2
+        elif phase == 2:
+            if _all_answered(game, 'tip'): _game_jump(room, 3)
+        elif phase == 3:
+            _rank_tips(game); game['tag_results'] = _tip_tags(game)
+            order = game['tipwinorder']
+            if len(order) > 2:
+                players[order[0]]['points'] += 20; players[order[1]]['points'] += 10
+            elif order:
+                players[order[0]]['points'] += 10
+            _emit(room); _set_state(game, 15, 0, 0)
+    elif state == 15:
+        if phase == 0:
+            game['tag_results'] = ''; _record_match(room)
+            _emit(room, gameover=True); _set_state(game, 16, 0, 0)
+    elif state == 16:
+        if phase == 0:
+            _emit(room); game['phase'] = 1
+
+def _game_step(room: dict[str, object]) -> None:
+    if room['game']['ready_all']: _game_handle(room)
+
+def _game_ready(room: dict[str, object], cid: str) -> None:
+    game = room['game']
+    game['ready'].add(cid)
     humans = set(_friendly_humans(room))
-    if not humans.issubset(ready): return
-    ready.clear(); stage = str(game.get('stage', 'prepare'))
-    bases = game.setdefault('bases', {})
-    human_slots = [_friendly_slot(room, member) for member in _friendly_humans(room)]
-    if stage == 'prepare':
-        game['stage'] = 'select'; game['next_player'] = human_slots[0]
-    elif stage == 'select_result':
-        # The Flash client must see a distinct turn and selection-result phase
-        # for each player, including AI slots, or its opponent drum roll hangs.
-        remaining = [slot for slot in range(1, 4) if str(slot) not in bases]
-        if remaining:
-            next_slot = remaining[0]
-            game['stage'] = 'select'
-            game['next_player'] = next_slot
-            game['bot_select_due'] = (time.monotonic() + 2.5
-                                      if _friendly_is_bot(room, next_slot) else None)
-        else:
-            game['stage'] = 'free0'; game['next_player'] = 1
-            game.pop('bot_select_due', None)
-    elif stage == 'free0':
-        game['stage'] = 'free_question'; game['answers'] = {}
-        _select_question(game)
-    elif stage == 'tip_result':
-        game['stage'] = 'free_select'; game['next_player'] = int(game.get('winner', 1))
-        if _friendly_is_bot(room, int(game['next_player'])):
-            game['bot_select_due'] = time.monotonic() + 2.5
-    elif stage == 'free_result':
-        game['round'] = int(game.get('round', 0)) + 1
-        no_neutral_areas = not _game_available_areas(game)
-        game['stage'] = ('gameover' if no_neutral_areas or
-                         int(game['round']) >= MATCH_ROUNDS else 'free0')
-    elif stage == 'gameover': game['stage'] = 'aftergame'
-    if game.get('stage') != stage:
-        _friendly_mark(room)
+    if humans and humans.issubset(game['ready']):
+        game['ready_all'] = True
+        _game_handle(room)
+
+def _game_select(room: dict[str, object], slot: int, area: int) -> None:
+    game = room['game']; player = game['players'][slot]
+    if player['cmd'] != 'SELECT': return
+    if area not in _area_bits(game['available']):
+        area = _random_area(game['available'])
+    player['selection'] = area; _clear_cmd(player)
+    _game_step(room)
+
+def _game_tip(room: dict[str, object], slot: int, value: object) -> None:
+    game = room['game']; player = game['players'][slot]
+    if player['cmd'] != 'TIP' or slot in game['tiporder']: return
+    try: player['tip'] = int(str(value).strip())
+    except (TypeError, ValueError): player['tip'] = None
+    player['tiptime'] = time.monotonic(); game['tiporder'].append(slot)
+    _clear_cmd(player)
+    _game_step(room)
+
+def _game_answer(room: dict[str, object], slot: int, value: object) -> None:
+    game = room['game']; player = game['players'][slot]
+    if player['cmd'] != 'ANSWER': return
+    try: answer = int(str(value).strip())
+    except (TypeError, ValueError): answer = 0
+    player['answer'] = answer if 1 <= answer <= 4 else 0
+    _clear_cmd(player)
+    _game_step(room)
+
+def _game_tick(room: dict[str, object]) -> None:
+    """Run due bot moves and complete commands abandoned by human clients."""
+    game = room.get('game')
+    if not isinstance(game, dict): return
+    now = time.monotonic(); rng = secrets.SystemRandom()
+    for slot in range(1, 4):
+        player = game['players'][slot]
+        if not player['cmd'] or not player['cmd_due'] or now < player['cmd_due']:
+            continue
+        bot = _friendly_is_bot(room, slot)
+        if player['cmd'] == 'SELECT':
+            _game_select(room, slot, 0)
+        elif player['cmd'] == 'TIP':
+            good = int(game['question']['answer'])
+            spread = max(2, abs(good) // 8)
+            _game_tip(room, slot, good + rng.randint(-spread, spread) if bot else None)
+        elif player['cmd'] == 'ANSWER':
+            if bot and rng.random() < 0.6: answer = game['mc_good']
+            elif bot: answer = rng.choice([n for n in range(1, 5) if n != game['mc_good']])
+            else: answer = 0
+            _game_answer(room, slot, answer)
+
+def _game_leave(room: dict[str, object], cid: str) -> None:
+    """A human leaves a running match; a bot takes over the slot."""
+    slot = _friendly_slot(room, cid)
+    members = room.get('members', [])
+    if cid in members: members.remove(cid)
+    if slot: room['slots'][slot - 1] = {'kind': 'bot'}
+    session = sessions.get(cid)
+    if session:
+        session.pop('friendly_room', None); session.pop('solo_room', None)
+        session.update({'screen': 'WAIT', 'roomsel': '0'})
+        mark_dirty(session)
+    if not _friendly_humans(room):
+        if friendly_rooms.get(str(room.get('id'))) is room:
+            friendly_rooms.pop(str(room.get('id')), None)
+        _friendly_mark_lobbies()
+        return
+    game = room.get('game')
+    if isinstance(game, dict):
+        game['ready'].discard(cid)
+        if slot and game['players'][slot]['cmd']:
+            game['players'][slot]['cmd_due'] = time.monotonic()
+        humans = set(_friendly_humans(room))
+        if humans.issubset(game['ready']):
+            game['ready_all'] = True
+            _game_handle(room)
+    _friendly_mark(room)
 
 def _load_accounts() -> dict[str, object]:
     try:
@@ -496,13 +1004,76 @@ def _friend_items(db: dict[str, object], account: dict[str, object]) -> list[dic
                       'actleague': 1, 'xplevel': int(friend.get('level', 1))})
     return items
 
+# The client replays the same LOGIN (TIME + SIGN) whenever its connection
+# breaks, so tickets are stateless HMACs that stay valid across reconnects and
+# server restarts.
+LOGIN_TICKET_TTL = 7 * 86400
+_login_secret_cache: dict[str, bytes] = {}
+
+def _login_secret() -> bytes:
+    path = os.path.join(DATA_DIR, 'login_secret.key')
+    key = _login_secret_cache.get(path)
+    if key: return key
+    try:
+        with open(path, 'rb') as fh: key = fh.read()
+    except FileNotFoundError:
+        key = b''
+    if len(key) < 32:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        key = secrets.token_bytes(32)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'wb') as fh: fh.write(key)
+    _login_secret_cache[path] = key
+    return key
+
+def _login_sign(user_id: object, guid: object, username: object, issued: int) -> str:
+    message = f'{user_id}|{guid}|{username}|{issued}'.encode()
+    return hmac.new(_login_secret(), message, hashlib.sha256).hexdigest()[:32]
+
+def _login_account(tag: ET.Element) -> dict[str, object] | None:
+    try: issued = int(tag.get('TIME', '0'))
+    except ValueError: return None
+    now = int(time.time())
+    if not now - LOGIN_TICKET_TTL <= issued <= now + 60: return None
+    account = _account_by_id(tag.get('UID', ''))
+    if not account or str(account.get('guid')) != tag.get('GUID', '') or \
+            str(account.get('username')) != tag.get('NAME', ''):
+        return None
+    expected = _login_sign(account['id'], account['guid'], account['username'], issued)
+    return account if hmac.compare_digest(expected, tag.get('SIGN', '')) else None
+
+def _take_over_sessions(user_id: str, cid: str) -> None:
+    """Move a reconnecting user's place in a room to the new connection."""
+    new = sessions[cid]
+    for old_cid in [c for c, s in sessions.items() if c != cid and s.get('user_id') == user_id]:
+        old = sessions.pop(old_cid)
+        rooms = [friendly_rooms.get(str(old.get('friendly_room', ''))), old.get('solo_room')]
+        for room in rooms:
+            if not isinstance(room, dict): continue
+            if not room.get('started'):
+                members = room.get('members', [])
+                if old_cid in members: members.remove(old_cid)
+                for slot in room.get('slots', []):
+                    if isinstance(slot, dict) and slot.get('cid') == old_cid:
+                        slot.pop('cid', None); slot['kind'] = 'code'
+                if room.get('owner') == old_cid: _friendly_finish(room)
+                else: _friendly_mark(room)
+                continue
+            members = room.get('members', [])
+            room['members'] = [cid if m == old_cid else m for m in members]
+            for slot in room.get('slots', []):
+                if isinstance(slot, dict) and slot.get('cid') == old_cid: slot['cid'] = cid
+            if room.get('owner') == old_cid: room['owner'] = cid
+            game = room.get('game')
+            if isinstance(game, dict): game['ready'].discard(old_cid)
+            if room is old.get('solo_room'): new['solo_room'] = room
+            else: new['friendly_room'] = old['friendly_room']
+            new['screen'] = 'MAP_WD'
+            _friendly_mark(room)
+
 def _login_payload(account: dict[str, object], host: str, port: int) -> dict[str, object]:
     now = int(time.time())
-    sign = secrets.token_hex(16)
-    login_tickets[sign] = {'user_id': str(account['id']),
-                           'username': str(account['username']),
-                           'display_name': _display_name(account),
-                           'guid': str(account['guid']), 'expires': now + 300}
+    sign = _login_sign(account['id'], account['guid'], account['username'], now)
     stoc = secrets.token_urlsafe(24)
     web_tokens[stoc] = {'user_id': str(account['id']), 'expires': now + 86400 * 30}
     return {'error': 0, 'errormsg': '', 'data': {
@@ -599,39 +1170,9 @@ def player_data(session: dict[str, str]) -> str:
 
 def _friendly_game_tags(room: dict[str, object], cid: str) -> list[str]:
     game = room.get('game')
-    if not isinstance(game, dict): return []
-    stage = str(game.get('stage', 'prepare'))
-    states = {'prepare': '11,1,0', 'select': '1,1,1', 'select_result': '1,1,3',
-              'free0': '3,1,0', 'free_question': '3,1,1', 'tip_result': '3,1,3',
-              'free_select': '3,1,4', 'free_result': '3,1,6',
-              'gameover': '15,0,0', 'aftergame': '16,0,0'}
-    bases = game.setdefault('bases', {}); claims = game.setdefault('claims', {})
-    next_player = int(game.get('next_player', 1)); selections = [0, 0, 0]
-    if stage == 'select_result':
-        slot = int(game.get('last_player', next_player)); selections[slot - 1] = int(bases.get(str(slot), 0))
-    elif stage == 'free_result':
-        selections[int(game.get('winner', 1)) - 1] = int(game.get('free_area', 0))
-    # Semu.AddTag_STATE is the protocol oracle: SEL is three raw area bytes;
-    # B stores area+(baseDamageState<<6). A new intact base has state zero.
-    sel = ''.join(f'{n:02x}' for n in selections)
-    base_bytes = ''.join(f'{_encode_base(bases.get(str(slot), 0)):02x}'
-                         for slot in range(1, 4))
-    area_values = ['00'] * MAP_AREA_COUNT
-    for slot in range(1, 4):
-        area = int(bases.get(str(slot), 0))
-        if area: area_values[area - 1] = f'{0x10 + slot:02x}'
-    for area, owner in dict(claims).items():
-        if 1 <= int(area) <= MAP_AREA_COUNT:
-            area_values[int(area) - 1] = f'{0x40 + int(owner):02x}'
-    points = _game_points(game)
-    last_player = int(game.get('last_player', next_player))
-    current_player = last_player if stage == 'select_result' else next_player
-    tags = [
-        '<STATE ' + attrs(SCR='MAP_WD', ST=states.get(stage, '3,1,0'), CP=f'{current_player},{next_player}',
-                          HC='123', CHS='0,0,0', PTS=','.join(map(str, points)), SEL=sel,
-                          B=base_bytes, A=''.join(area_values),
-                          AA=f'{_game_available_mask(game):06x}', UH='0', RT='F') + ' />'
-    ]
+    view = game.get('view') if isinstance(game, dict) else None
+    if not isinstance(view, dict): return []
+    tags = ['<STATE ' + attrs(**view['state']) + ' />']
     names: list[str] = []; player_data_fields: list[str] = []
     for slot in room.get('slots', []):
         assert isinstance(slot, dict); member = str(slot.get('cid', ''))
@@ -643,31 +1184,12 @@ def _friendly_game_tags(room: dict[str, object], cid: str) -> list[str]:
     iam = _friendly_slot(room, cid); others = [n for n in range(1, 4) if n != iam]
     tags.append('<PLAYERS ' + attrs(P1=names[0], P2=names[1], P3=names[2],
         PD1=player_data_fields[0], PD2=player_data_fields[1], PD3=player_data_fields[2],
-        YOU=','.join(map(str, [iam] + others)), GAMEID=room['id'], ROOM=room['id'], RULES='0,0') + ' />')
-    if stage == 'select' and next_player == iam:
-        tags.append('<CMD ' + attrs(CMD='SELECT',
-                                     AVAILABLE=f'{_game_available_mask(game):06x}', TO='30') + ' />')
-    elif stage == 'free_question':
-        question = _current_question(game)
-        tags += ['<TIPQUESTION ' + attrs(QUESTION=question['question'], ALLOWMARK=1,
-                                         THEME=int(question.get('category', 4)),
-                                         HELP='{AVERAGE:-3,RANGE:-3}') + ' />',
-                 '<CMD CMD="TIP" PLAYERS="3" TO="30" />']
-    elif stage == 'tip_result':
-        answers = game.get('answers', {}) if isinstance(game.get('answers'), dict) else {}
-        vals = [str(answers.get(str(slot), 1348 + slot * 7)) for slot in range(1, 4)]
-        question = _current_question(game)
-        winner = int(game.get('winner', 1)); second = next(slot for slot in range(1, 4) if slot != winner)
-        tags += ['<TIPINFO ' + attrs(TIMEORDER='123', T1='1', V1=vals[0], A1='100', T2='2', V2=vals[1], A2='99', T3='3', V3=vals[2], A3='90') + ' />',
-                 '<TIPRESULT ' + attrs(WINNER=winner, SECOND=second,
-                                        GOOD=int(question['answer'])) + ' />']
-    elif stage == 'free_select' and next_player == iam:
-        tags.append('<CMD ' + attrs(CMD='SELECT',
-                                     AVAILABLE=f'{_game_available_mask(game):06x}',
-                                     MAPHELPS='{AIRBORNE:-3,SUBJECT:-3,FORTRESS:-3}',
-                                     TO='30') + ' />')
-    elif stage == 'gameover':
-        order = sorted(range(1, 4), key=lambda slot: points[slot - 1], reverse=True)
+        YOU=','.join(map(str, [iam] + others)), GAMEID=room['id'], ROOM=room['id'],
+        RULES=f"{game['rule']},0") + ' />')
+    if view['extra']: tags.append(view['extra'])
+    if view['cmds'].get(iam): tags.append(view['cmds'][iam])
+    if view['gameover']:
+        order = _placings(game)
         place = order.index(iam) + 1 if iam in order else 3
         earned_xp = int(sessions.get(cid, {}).get('last_match_xp', 0))
         total_gold = int(sessions.get(cid, {}).get('last_match_gold_total', 0))
@@ -718,7 +1240,7 @@ class Handler(BaseHTTPRequestHandler):
     def public_endpoint(self) -> tuple[str, int]:
         host = os.environ.get('DOBYVATEL_PUBLIC_HOST', '').strip()
         if not host:
-            host = self.headers.get('Host', '127.0.0.1').split(':', 1)[0]
+            host = self.headers.get('Host', '192.168.240.1').split(':', 1)[0]
         port = int(os.environ.get('DOBYVATEL_PUBLIC_PORT',
                                   str(self.server.server_address[1])))
         return host, port
@@ -1058,20 +1580,17 @@ class Handler(BaseHTTPRequestHandler):
             if not noisy_poll:
                 print(f'RX {payload!r}', flush=True)
             if channel == 'C' and command == 'LOGIN':
-                tag = roots[1]; sign = tag.get('SIGN', '')
-                ticket = login_tickets.pop(sign, None)
-                valid = bool(ticket and int(ticket.get('expires', 0)) >= int(time.time()) and
-                             str(ticket.get('user_id')) == tag.get('UID', '') and
-                             str(ticket.get('guid')) == tag.get('GUID', '') and
-                             str(ticket.get('username')) == tag.get('NAME', ''))
-                if not valid:
+                account = _login_account(roots[1])
+                if not account:
                     out = f'<ERROR R="12" MN="{mn}" />\r\n'
                 else:
                     cid = secrets.token_hex(16); sessions[cid] = {
-                        'name': str(ticket.get('display_name', ticket['username'])),
-                        'username': str(ticket['username']), 'user_id': str(ticket['user_id']),
+                        'name': _display_name(account),
+                        'username': str(account['username']), 'user_id': str(account['id']),
                         'screen': 'VILLAGE', 'listen_count': '0',
                         'generation': '1', 'sent_generation': '0'}
+                    with friendly_lock:
+                        _take_over_sessions(str(account['id']), cid)
                     out = reply('C', cid, mn)
             elif cid not in sessions:
                 out = f'<ERROR R="12" MN="{mn}" />\r\n'
@@ -1088,12 +1607,13 @@ class Handler(BaseHTTPRequestHandler):
                         delivered = (session.get('sent_generation', '-1') ==
                                      session.get('generation', '0'))
                         if listen_ready and delivered:
-                            _friendly_advance_ready(game_room, cid)
-                        _friendly_complete_bot_selection(game_room)
+                            _game_ready(game_room, cid)
+                        _game_tick(game_room)
                 if (not friendly and session.get('screen') == 'WAIT' and
                         session.get('roomsel', '0') != '0' and
                         time.time() >= float(session.get('start_at', '0'))):
-                    game_room = _solo_game_setup(cid)
+                    with friendly_lock:
+                        game_room = _solo_game_setup(cid)
                 first = session.get('listen_count', '0') == '0'
                 observed_generation = session.get('generation', '0')
                 dirty = observed_generation != session.get('sent_generation', '-1')
@@ -1106,60 +1626,8 @@ class Handler(BaseHTTPRequestHandler):
                 if first or dirty:
                     if screen == 'MAP_WD':
                         if game_room:
-                            tags += _friendly_game_tags(game_room, cid)
-                        else:
-                            stage = session.get('game_stage', 'prepare')
-                            state_by_stage = {
-                                'prepare': '11,1,0', 'select': '1,1,1',
-                                'select_result': '1,1,3', 'free0': '3,1,0',
-                                'free_question': '3,1,1', 'tip_result': '3,1,3',
-                                'free_select': '3,1,4', 'free_result': '3,1,6',
-                                'gameover': '15,0,0', 'aftergame': '16,0,0',
-                            }
-                            st = state_by_stage.get(stage, '3,1,0')
-                            selected = int(session.get('selected_area', '0'))
-                            bot2 = int(session.get('bot2_area', '0'))
-                            bot3 = int(session.get('bot3_area', '0'))
-                            shown_selection = selected if stage == 'select_result' else (
-                                int(session.get('free_area', '0')) if stage == 'free_result' else 0)
-                            sel = f'{shown_selection:02x}0000'
-                            bases = ''.join(f'{(0xc0 + n) if n else 0xc0:02x}'
-                                            for n in (selected, bot2, bot3))
-                            area_values = ['00'] * MAP_AREA_COUNT
-                            for owner, area in enumerate((selected, bot2, bot3), 1):
-                                if 1 <= area <= len(area_values):
-                                    area_values[area - 1] = f'{0x10 + owner:02x}'
-                            claims = [int(x) for x in session.get('claims', '').split(',') if x]
-                            for claim in claims:
-                                if 1 <= claim <= len(area_values): area_values[claim - 1] = '41'
-                            points = f'{1000 + len(claims) * 200},1000,1000' if selected else '0,0,0'
-                            tags += [
-                                f'<STATE SCR="MAP_WD" ST="{st}" CP="1,1" HC="123" CHS="0,0,0" PTS="{points}" SEL="{sel}" B="{bases}" A="' + ''.join(area_values) + f'" AA="{(1 << MAP_AREA_COUNT) - 1:06x}" UH="0" RT="C" />',
-                                '<PLAYERS ' + attrs(P1=session['name'], P2='Alena', P3='Karel',
-                                    PD1='1,0,1,1,0,CZ,1,,1,1', PD2='2,0,1,1,0,CZ,1,,1,1',
-                                    PD3='3,0,1,1,0,CZ,1,,1,1', YOU='1,2,3', GAMEID=1,
-                                    ROOM=1, RULES='0,0') + ' />',
-                            ]
-                            if stage == 'select':
-                                tags.append(f'<CMD CMD="SELECT" AVAILABLE="{(1 << MAP_AREA_COUNT) - 1:06x}" TO="30" />')
-                            elif stage == 'free_question':
-                                tags += [
-                                    '<TIPQUESTION QUESTION="Ve kterém roce byla založena Univerzita Karlova?" ALLOWMARK="1" THEME="4" HELP="{AVERAGE:-3,RANGE:-3}" />',
-                                    '<CMD CMD="TIP" PLAYERS="3" TO="30" />',
-                                ]
-                            elif stage == 'tip_result':
-                                guess = session.get('tip_answer', '1348')
-                                tags += [
-                                    f'<TIPINFO TIMEORDER="123" T1="1" V1="{guess}" A1="100" T2="2" V2="1350" A2="99" T3="3" V3="1400" A3="90" />',
-                                    '<TIPRESULT WINNER="1" SECOND="2" GOOD="1348" />',
-                                ]
-                            elif stage == 'free_select':
-                                tags.append(f'<CMD CMD="SELECT" AVAILABLE="{(1 << MAP_AREA_COUNT) - 1:06x}" MAPHELPS="{{AIRBORNE:-3,SUBJECT:-3,FORTRESS:-3}}" TO="30" />')
-                            elif stage == 'gameover':
-                                tags += [
-                                    '<GAMEOVER PLACINGS="123" ROOMID="1" XP="0,100,1,0" XPPL="1,300" XPPP="38,114" XPOPP="1,3" XPCW="1,0" XPCW2="1,0" ANSWERS="0,0" TIPS="3,3" VEPTIPS="3,300" GOLDS="1000" RL="0,100,0" />',
-                                    '<DIVISION UP="0" DOWN="0" />',
-                                ]
+                            with friendly_lock:
+                                tags += _friendly_game_tags(game_room, cid)
                     else:
                         tags.append(f'<STATE SCR="{screen}" PO="1" />')
                 if first:
@@ -1178,9 +1646,14 @@ class Handler(BaseHTTPRequestHandler):
                     roomsel = session.get('roomsel', '0')
                     settings = _settings()
                     tags += [
-                        '<GAMEROOM ' + attrs(ID=1, TITLE=str(settings.get('server_name', 'Dobyvatel Revival')),
+                        # StartWindowMov lists only TITLE="DEFAULT" rooms below level 10; the
+                        # buttons are captioned by room id, so the title is never shown.
+                        '<GAMEROOM ' + attrs(ID=1, TITLE='DEFAULT',
                          TYPE=2, MINLEVEL=1, MAXLEVEL=999, PLAYERS=0,
                          MAXPLAYERS=max(2, min(3, int(settings.get('max_players_per_room', 3)))), CLOSED=0) + ' />',
+                        # Room id 2 is the long campaign (StartWindowMov.SetupRoom).
+                        '<GAMEROOM ' + attrs(ID=2, TITLE='DEFAULT', TYPE=2, MINLEVEL=1,
+                         MAXLEVEL=999, PLAYERS=0, MAXPLAYERS=3, CLOSED=0) + ' />',
                         f'<WAITSTATE ROOMSEL="{roomsel}" SEPROOMSEL="0" />',
                         '<SMALLUL UL="" />',
                     ]
@@ -1198,7 +1671,7 @@ class Handler(BaseHTTPRequestHandler):
                 out = reply('L', cid, mn, inner)
                 if 'TIPQUESTION' in inner or 'CMD="TIP"' in inner or 'SCR="MAP_WD"' in inner:
                     print(
-                        f'GAME_UPDATE CID={cid} STAGE={session.get("game_stage")} '
+                        f'GAME_UPDATE CID={cid} '
                         f'GEN={observed_generation} DIRTY={dirty} '
                         f'PAYLOAD={inner!r}',
                         flush=True,
@@ -1216,7 +1689,9 @@ class Handler(BaseHTTPRequestHandler):
                     # Creating again replaces the caller's old waiting room.
                     old_id = sessions[cid].get('friendly_room', '')
                     old = friendly_rooms.get(old_id)
-                    if old and old.get('owner') == cid:
+                    if old and old.get('started'):
+                        _friendly_detach(cid)
+                    elif old and old.get('owner') == cid:
                         _friendly_finish(old)
                     elif old:
                         _friendly_detach(cid)
@@ -1294,7 +1769,11 @@ class Handler(BaseHTTPRequestHandler):
             elif channel == 'C' and command == 'EXITROOM':
                 with friendly_lock:
                     room = friendly_rooms.get(sessions[cid].get('friendly_room', ''))
-                    if room and room.get('owner') == cid:
+                    # FriendlyGame's window handlers can emit EXITROOM after the
+                    # match started; leaving a match is CLOSEGAME, so ignore it.
+                    if room and room.get('started'):
+                        pass
+                    elif room and room.get('owner') == cid:
                         _friendly_finish(room)
                     else:
                         _friendly_detach(cid)
@@ -1349,137 +1828,37 @@ class Handler(BaseHTTPRequestHandler):
                 mark_dirty(sessions[cid])
                 out = reply('C', cid, mn)
             elif channel == 'C' and command == 'READY':
-                room = _active_game_room(cid)
-                if room:
-                    with friendly_lock:
-                        before = str(dict(room.get('game', {})).get('stage', ''))
-                        delivered = (sessions[cid].get('sent_generation', '-1') ==
-                                     sessions[cid].get('generation', '0'))
-                        if delivered:
-                            _friendly_advance_ready(room, cid)
-                        game = room.get('game', {})
-                        if (isinstance(game, dict) and before == 'free_result' and
-                                game.get('stage') == 'gameover' and
-                                not game.get('game_recorded')):
-                            game_points = _game_points(game)
-                            winner_slot = max(range(1, 4),
-                                              key=lambda slot: game_points[slot - 1])
-                            for member in _friendly_humans(room):
-                                record_game_complete(
-                                    sessions[member],
-                                    won=_friendly_slot(room, member) == winner_slot)
-                            game['game_recorded'] = True
-                    out = reply('C', cid, mn)
-                # PREPAREGAME finishes by sending READY. Advance once to base
-                # selection; later READY packets merely acknowledge animation.
-                elif sessions[cid].get('game_stage') == 'prepare':
-                    sessions[cid]['game_stage'] = 'select'
-                    mark_dirty(sessions[cid])
-                elif sessions[cid].get('game_stage') == 'select_result':
-                    sessions[cid]['game_stage'] = 'free0'
-                    mark_dirty(sessions[cid])
-                elif sessions[cid].get('game_stage') == 'free0':
-                    sessions[cid]['game_stage'] = 'free_question'
-                    mark_dirty(sessions[cid])
-                elif sessions[cid].get('game_stage') == 'tip_result':
-                    sessions[cid]['game_stage'] = 'free_select'
-                    mark_dirty(sessions[cid])
-                elif sessions[cid].get('game_stage') == 'free_result':
-                    claims = [x for x in sessions[cid].get('claims', '').split(',') if x]
-                    round_limit = min(MATCH_ROUNDS, MAP_AREA_COUNT - 3)
-                    sessions[cid]['game_stage'] = ('gameover' if len(claims) >= round_limit
-                                                   else 'free0')
-                    if sessions[cid]['game_stage'] == 'gameover': record_game_complete(sessions[cid])
-                    mark_dirty(sessions[cid])
-                elif sessions[cid].get('game_stage') == 'gameover':
-                    sessions[cid]['game_stage'] = 'aftergame'
-                    mark_dirty(sessions[cid])
+                with friendly_lock:
+                    room = _active_game_room(cid)
+                    delivered = (sessions[cid].get('sent_generation', '-1') ==
+                                 sessions[cid].get('generation', '0'))
+                    if room and delivered:
+                        _game_ready(room, cid)
                 out = reply('C', cid, mn)
-            elif channel == 'C' and command == 'SELECT':
-                raw_area = int(roots[1].get('AREA', '0'))
-                area = max(1, min(MAP_AREA_COUNT, raw_area or 1))
-                room = _active_game_room(cid)
-                if room:
-                    with friendly_lock:
-                        game = room.get('game', {})
-                        slot = _friendly_slot(room, cid)
-                        if isinstance(game, dict) and slot == int(game.get('next_player', 0)):
-                            occupied = {int(value) for value in dict(game.get('bases', {})).values()}
-                            occupied.update(int(value) for value in dict(game.get('claims', {})).keys())
-                            if raw_area == 0 or area in occupied:
-                                area = next((n for n in range(1, MAP_AREA_COUNT + 1)
-                                             if n not in occupied), 1)
-                            if game.get('stage') == 'select':
-                                game.setdefault('bases', {})[str(slot)] = area
-                                game.update({'last_player': slot, 'stage': 'select_result',
-                                             'ready': set()})
-                                _friendly_mark(room)
-                            elif game.get('stage') == 'free_select':
-                                game.setdefault('claims', {})[str(area)] = slot
-                                game.update({'free_area': area, 'winner': slot,
-                                             'stage': 'free_result', 'ready': set()})
-                                _friendly_mark(room)
-                    out = reply('C', cid, mn)
-                elif sessions[cid].get('game_stage') == 'select':
-                    choices = [n for n in range(1, MAP_AREA_COUNT + 1) if n != area]
-                    sessions[cid].update({
-                        'selected_area': str(area), 'bot2_area': str(choices[5]),
-                        'bot3_area': str(choices[11]), 'game_stage': 'select_result',
-                    })
-                    mark_dirty(sessions[cid])
-                else:
-                    occupied = {int(x) for x in (
-                        sessions[cid].get('selected_area', '0'),
-                        sessions[cid].get('bot2_area', '0'),
-                        sessions[cid].get('bot3_area', '0')) if x != '0'}
-                    occupied.update(int(x) for x in sessions[cid].get('claims', '').split(',') if x)
-                    if raw_area == 0 or area in occupied:
-                        area = next(n for n in range(1, MAP_AREA_COUNT + 1)
-                                    if n not in occupied)
-                    sessions[cid]['free_area'] = str(area)
-                    claims = [x for x in sessions[cid].get('claims', '').split(',') if x]
-                    if str(area) not in claims: claims.append(str(area))
-                    sessions[cid]['claims'] = ','.join(claims)
-                    sessions[cid]['game_stage'] = 'free_result'
-                    mark_dirty(sessions[cid])
+            elif channel == 'C' and command in ('SELECT', 'SELECTMH'):
+                # Map helps are disabled (MAPHELPS -3), so SELECTMH is a plain pick.
+                try: area = int(roots[1].get('AREA', '0'))
+                except ValueError: area = 0
+                with friendly_lock:
+                    room = _active_game_room(cid)
+                    if room: _game_select(room, _friendly_slot(room, cid), area)
                 out = reply('C', cid, mn)
             elif channel == 'C' and command == 'TIP':
-                room = _active_game_room(cid)
-                if room:
-                    with friendly_lock:
-                        game = room.get('game', {})
-                        if isinstance(game, dict) and game.get('stage') == 'free_question':
-                            slot = _friendly_slot(room, cid)
-                            question = _current_question(game)
-                            good = int(question['answer'])
-                            answer = roots[1].get('TIP', str(good))
-                            answers = game.setdefault('answers', {})
-                            assert isinstance(answers, dict)
-                            answers[str(slot)] = answer
-                            human_slots = {_friendly_slot(room, member)
-                                           for member in _friendly_humans(room)}
-                            if all(str(human_slot) in answers for human_slot in human_slots):
-                                for bot_slot in range(1, 4):
-                                    if str(bot_slot) not in answers:
-                                        spread = 20 + 30 * int(question.get('difficulty', 1))
-                                        offset = secrets.randbelow(spread * 2 + 1) - spread
-                                        answers[str(bot_slot)] = str(good + offset)
-                                def distance(candidate: int) -> tuple[int, int]:
-                                    try: return abs(int(answers[str(candidate)]) - good), candidate
-                                    except ValueError: return 10**9, candidate
-                                game.update({'winner': min(range(1, 4), key=distance),
-                                             'stage': 'tip_result', 'ready': set()})
-                                _friendly_mark(room)
-                else:
-                    sessions[cid]['tip_answer'] = roots[1].get('TIP', '1348')
-                    sessions[cid]['game_stage'] = 'tip_result'
-                    mark_dirty(sessions[cid])
+                with friendly_lock:
+                    room = _active_game_room(cid)
+                    if room: _game_tip(room, _friendly_slot(room, cid), roots[1].get('TIP'))
+                out = reply('C', cid, mn)
+            elif channel == 'C' and command == 'ANSWER':
+                with friendly_lock:
+                    room = _active_game_room(cid)
+                    if room:
+                        _game_answer(room, _friendly_slot(room, cid), roots[1].get('ANSWER'))
                 out = reply('C', cid, mn)
             elif channel == 'C' and command == 'CLOSEGAME':
                 with friendly_lock:
                     room = _active_game_room(cid)
-                    if room and sessions[cid].get('friendly_room'):
-                        _friendly_finish(room)
+                    if room:
+                        _game_leave(room, cid)
                     else:
                         sessions[cid].pop('solo_room', None)
                         sessions[cid].update({'screen': 'WAIT', 'roomsel': '0'})

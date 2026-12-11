@@ -7,7 +7,16 @@ This is an independent fan revival, not affiliated with or endorsed by the origi
 ## Current features
 
 - Python HTTP backend for login, accounts, sessions and village progression
-- Trivia and match flow with bot opponents (work in progress)
+- Full match rules for both campaigns, ported from the client's own built-in engine:
+  castle placement, territory rounds, the war phase (attacks, castle sieges,
+  eliminations) and tiebreaks. **Dlouhá kampaň** has 6 war rounds,
+  **Bleskový útok** 4.
+- Friendly rooms with friends by code or invite; bots fill empty seats. If a
+  player leaves, a bot takes over their seat, and reconnecting players resume
+  their own seat.
+- Question bank of 500+ Czech number and multiple-choice questions (history,
+  geography, science, sport, Czech film and comedy, music, Columbo, …) in
+  `server/questions_cz.json`
 - Persistent player accounts and progression
 - Custom Android server selection (choose the default server or enter a host and port)
 - Server administration using `server/manage.py`
@@ -34,6 +43,28 @@ curl http://127.0.0.1:18080/health
 ```
 
 Server files and supporting management utilities are being prepared for the first source release; if the command above refers to files not yet present, wait for the source upload.
+
+## Hosting on a Raspberry Pi
+
+The server is plain Python with no dependencies and runs well on a Raspberry Pi
+Zero 2 W. `deploy/deploy_oracle.sh` installs it as a systemd service on any SSH
+host. Put the host in an env file (see `deploy/deploy.env.example`) and run:
+
+```bash
+DOBYVATEL_ENV_FILE=deploy/my-host.env deploy/deploy_oracle.sh
+```
+
+Leave `DOBYVATEL_PUBLIC_HOST` empty to let the server answer with whichever
+address each phone used (LAN, ZeroTier, or a forwarded public address).
+
+## Development
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+`PROTOCOL.md` documents the wire protocol and match state machine,
+`MODLOG.md` the change history.
 
 ## Android client
 
