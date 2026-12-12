@@ -57,6 +57,23 @@ DOBYVATEL_ENV_FILE=deploy/my-host.env deploy/deploy_oracle.sh
 Leave `DOBYVATEL_PUBLIC_HOST` empty to let the server answer with whichever
 address each phone used (LAN, ZeroTier, or a forwarded public address).
 
+## Admin dashboard
+
+The server also serves a web dashboard at `http://SERVER:18080/admin`: live
+matches with a clickable map (hand areas over, build fortresses, break or
+repair castle towers, add points, eliminate or kick players, end matches,
+chat as any player including bots), player management (create, edit gold/XP/
+energy, display names, bans, password resets, delete with backup), the
+question bank (add your own, switch questions off), server settings including
+closing registration, and an activity log.
+
+On first start the server writes generated admin credentials to
+`data/admin_initial_password.txt` (mode 0600). Sign in and change them under
+Settings; the file is deleted when you do. Logins are rate limited, sessions
+use HttpOnly SameSite cookies plus a CSRF token, and the page loads no
+external scripts. The dashboard uses plain HTTP, so keep it on your LAN or a
+VPN such as ZeroTier rather than exposing it to the internet.
+
 ## Development
 
 ```bash

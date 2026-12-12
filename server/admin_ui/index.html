@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dobyvatel Revival · Control</title>
+  <link rel="stylesheet" href="/admin/style.css">
+  <script src="/admin/app.js" defer></script>
+</head>
+<body>
+  <section id="login" class="login hidden">
+    <form id="login-form" class="login-card" autocomplete="on">
+      <div class="crest" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><path d="M8 26h8v-8h6v8h6V14h8v12h6v-8h6v8h8v30H8z"/><path class="door" d="M27 56V44a5 5 0 0 1 10 0v12z"/></svg>
+      </div>
+      <h1>Dobyvatel <span>Revival</span></h1>
+      <p class="muted">Server control room</p>
+      <label>Username<input name="username" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn primary wide">Enter the keep</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 26h8v-8h6v8h6V14h8v12h6v-8h6v8h8v30H8z"/><path class="door" d="M27 56V44a5 5 0 0 1 10 0v12z"/></svg>
+        <div><strong>Dobyvatel</strong><small>Revival control</small></div>
+      </div>
+      <nav id="nav">
+        <a href="#overview" data-view="overview">Overview</a>
+        <a href="#matches" data-view="matches">Live matches <span id="nav-matches" class="pill"></span></a>
+        <a href="#players" data-view="players">Players <span id="nav-online" class="pill green"></span></a>
+        <a href="#questions" data-view="questions">Questions</a>
+        <a href="#activity" data-view="activity">Activity</a>
+        <a href="#settings" data-view="settings">Settings</a>
+      </nav>
+      <div class="sidebar-foot">
+        <span id="server-status" class="status"><i></i>connecting…</span>
+        <button id="logout" class="btn ghost small">Sign out</button>
+      </div>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+</body>
+</html>

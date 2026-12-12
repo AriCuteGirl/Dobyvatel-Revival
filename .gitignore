@@ -96,3 +96,18 @@ node_modules/
 !/port64/patch-src/AndroidStub.as
 /port64/friend-patch/
 *.swf
+
+# Local tool configuration
+/.claude/
+
+# Browser version: game-derived files and downloads stay local
+/web-revival/recon/
+/web-revival/ruffle/
+/web-revival/ruffle-dl/
+/web-revival/build/
+/web-revival/overrides/
+/web-revival/ffdec-src/
+/web-revival/patch-src/
+/web-revival/fonts/
+/web-revival/src/BootLoader.as
+/server/web/

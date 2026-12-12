@@ -121,13 +121,16 @@ class FriendlyRoomIntegrationTests(unittest.TestCase):
         self.listen(charlie)
         extdata = self.command(alice, 'GETEXTDATA', 'IDLIST=""')
         self.assertTrue(any(tag.tag == 'EXTDATA' for tag in extdata))
-        self.command(alice, 'ADDSEPROOM', 'OPP1="-2" OPP2="-1" RULES="1" QCATS="1,2"')
+        self.command(alice, 'ADDSEPROOM', 'OPP1="-2" OPP2="-1" RULES="2" QCATS="1,2"')
         active = next(tag for tag in self.listen(alice) if tag.tag == 'ACTIVESEPROOM')
         code = active.get('CODE')
         self.assertRegex(code or '', r'^\d{4}$')
         self.assertEqual(active.get('P2'), '-2,0')
         listed = next(tag for tag in self.listen(charlie) if tag.tag == 'SEPROOM')
         self.assertEqual(listed.get('CODE'), code)
+        # The client rebuilds its room list from every long-poll answer, so an
+        # idle (non-dirty) answer must still carry the open room.
+        self.assertTrue(any(tag.tag == 'SEPROOM' for tag in self.listen(charlie)))
         self.assertEqual(self.command(bob, 'ENTERSEPROOM', f'CODE="{code}"')[0].get('R'), '0')
         alice_active = next(tag for tag in self.listen(alice) if tag.tag == 'ACTIVESEPROOM')
         self.assertEqual(alice_active.get('PN2'), '[Member] Bob')
@@ -156,7 +159,7 @@ class FriendlyRoomIntegrationTests(unittest.TestCase):
         sleep = real_time.sleep
         real_time.sleep = lambda seconds: None
         self.addCleanup(setattr, real_time, 'sleep', sleep)
-        alice, bob = self.start_friendly('2')
+        alice, bob = self.start_friendly('1')
         states, _ = self.drive_match([alice, bob])
         self.assertTrue(any(s.startswith('2,') for s in states))
         self.assertTrue(any(s.startswith('4,') for s in states))
@@ -166,7 +169,7 @@ class FriendlyRoomIntegrationTests(unittest.TestCase):
         sleep = real_time.sleep
         real_time.sleep = lambda seconds: None
         self.addCleanup(setattr, real_time, 'sleep', sleep)
-        alice, bob = self.start_friendly('1')
+        alice, bob = self.start_friendly('2')
         self.listen(alice); self.listen(bob)
         self.command(alice, 'CLOSEGAME')
         room = d._active_game_room(bob)
@@ -180,7 +183,7 @@ class FriendlyRoomIntegrationTests(unittest.TestCase):
         sleep = real_time.sleep
         real_time.sleep = lambda seconds: None
         self.addCleanup(setattr, real_time, 'sleep', sleep)
-        alice, bob = self.start_friendly('1')
+        alice, bob = self.start_friendly('2')
         bob_login = self.login_xml
         self.listen(alice); self.listen(bob)
         new_bob = self.game(bob_login)[0].get('CID')
@@ -245,6 +248,143 @@ class FriendlyRoomIntegrationTests(unittest.TestCase):
         self.assertEqual(active.get('PN2'), '[Member] InviteFriend')
         self.assertEqual(active.get('STARTDELAY'), '1')
 
+    def test_login_sends_question_categories_for_subject_picker(self):
+        cid = self.login('Subjects')
+        qcats = next(tag for tag in self.listen(cid) if tag.tag == 'QCATS')
+        ids = [part.split('^')[0] for part in qcats.get('CATEGORIES').split('|')]
+        self.assertIn('9', ids)
+        self.assertTrue(all('^' in part for part in qcats.get('CATEGORIES').split('|')))
+
+
+    def test_finished_match_updates_profile_stats_xp_and_avatars(self):
+        import time as real_time
+        sleep = real_time.sleep
+        real_time.sleep = lambda seconds: None
+        self.addCleanup(setattr, real_time, 'sleep', sleep)
+        alice, bob = self.start_friendly('2')
+        self.drive_match([alice, bob])
+        alice_id = d.sessions[alice]['user_id']; bob_id = d.sessions[bob]['user_id']
+        account = d._account_by_id(alice_id)
+        self.assertEqual(account['game_count'], 1)
+        self.assertEqual(account['friendly_count'], 1)
+        self.assertEqual(sum(account.get(f'place{n}_count', 0) for n in (1, 2, 3)), 1)
+        self.assertGreater(account['tip_count'] + account['mc_answers'], 0)
+        self.assertEqual(account['xp'], 100)              # learning levels: flat 100 XP
+        self.assertEqual(account['level'], 2)
+        self.assertEqual(account['pending_levelup'], 2)
+        self.assertEqual(d.sessions[alice]['last_match_xp'], '100')
+        # MYDATA pushes (this one re-armed; the match loop consumed the first)
+        # carry the level-up ceremony until it is seen, plus the avatar.
+        d.sessions[alice]['season_reward'] = '1'
+        tags = self.listen(alice)
+        names = [t.tag for t in tags]
+        self.assertIn('LEVELCHANGE', names)
+        mydata = next(t for t in tags if t.tag == 'MYDATA')
+        self.assertEqual(mydata.get('ACTION'), 'LVL:LEVELUP')
+        self.assertEqual(mydata.get('USECUSTOMAVATAR'), '1')
+        self.assertRegex(mydata.get('CUSTOMAVATAR'), d.AVATAR_RE.pattern)
+        self.assertEqual(mydata.get('GAMECOUNTSR'), '1')
+        self.command(alice, 'SEENWINDOW', 'WINDOW="LVL:LEVELUP"')
+        self.assertNotIn('pending_levelup', d._account_by_id(alice_id))
+        # Friends' avatars resolve through GETEXTDATA, which the emoticons need.
+        extdata = self.command(alice, 'GETEXTDATA', f'IDLIST="{bob_id}"')
+        user = next(t for t in extdata[1].iter('USER'))
+        self.assertEqual(user.get('ID'), bob_id)
+        self.assertEqual(user.get('USECUSTOM'), '1')
+
+    def test_profile_window_gets_formatted_dates(self):
+        account = {'created_at': 1796990000, 'last_game': 0}
+        self.assertRegex(d._fmt_date(account['created_at']), r'^\d{2}\.\d{2}\.\d{4}$')
+        self.assertEqual(d._fmt_date(account['last_game']), '-')
+
+    def test_level_curve_matches_semu(self):
+        # Semu.CalculateXPLevel, 1-based: 100 XP per level up to 1000, then 3500, 6500...
+        self.assertEqual([d._level_for_xp(x) for x in (0, 99, 100, 999, 1000, 1001, 3499, 3500, 6500)],
+                         [1, 1, 2, 10, 11, 12, 12, 13, 14])
+
+
+    def economy(self, cid, command, args=''):
+        roots = self.command(cid, command, args)
+        return roots[0].get('R'), roots
+
+    def test_village_economy_daily_reward_upgrades_and_market(self):
+        alice = self.login('Shopper')
+        uid = d.sessions[alice]['user_id']
+        mydata = next(t for t in self.listen(alice) if t.tag == 'MYDATA')
+        states = [part.split(',') for part in mydata.get('HFS').split('|')]
+        ready = [n for n, st in enumerate(states) if st[3] == '0']
+        self.assertEqual(len(ready), 1)                    # one daily bubble, not nine
+        daily = d.HELP_NAMES[ready[0]]
+        other = d.HELP_NAMES[(ready[0] + 1) % d.FORGE_COUNT]
+        self.assertEqual(self.economy(alice, 'COLLECTHELP', f'HELP="{other}"')[0], '1')
+        before = d._helps(d._account_by_id(uid))[ready[0]]
+        code, roots = self.economy(alice, 'COLLECTHELP', f'HELP="{daily}"')
+        self.assertEqual(code, '0')
+        self.assertTrue(any(t.tag == 'MYDATA' for t in roots[1:]))
+        self.assertEqual(d._helps(d._account_by_id(uid))[ready[0]], before + 1)
+        self.assertEqual(self.economy(alice, 'COLLECTHELP', f'HELP="{daily}"')[0], '1')  # once a day
+        # Upgrades cost gold and raise the daily amount; too little gold opens the bank.
+        with d.account_lock:
+            db = d._load_accounts(); acc = d._account_in_db(db, uid); acc['gold'] = 6000; d._save_accounts(db)
+        code, roots = self.economy(alice, 'UPGRADEFORGE', 'HELP="SELHALF"')
+        self.assertEqual(code, '0')
+        params = next(t for t in roots[1:] if t.tag == 'GAMEPARAMS')
+        self.assertTrue(params.get('HFUG').startswith('2,3,24,15000'))
+        acc = d._account_by_id(uid)
+        self.assertEqual((acc['gold'], acc['forge_levels'][0]), (1000, 2))
+        self.assertEqual(self.economy(alice, 'UPGRADEFORGE', 'HELP="SELHALF"')[0], '77')
+        self.assertEqual(self.economy(alice, 'BUYHELP', 'HELP="TIPAVER" AMOUNT="1" PRICE="0"')[0], '0')
+        acc = d._account_by_id(uid)
+        self.assertEqual(acc['gold'], 0)                     # price comes from the server table
+        self.assertEqual(self.economy(alice, 'BUYHELP', 'HELP="TIPAVER" AMOUNT="10"')[0], '77')
+
+    def test_in_match_helps_use_stock_then_gold(self):
+        import time as real_time
+        sleep = real_time.sleep
+        real_time.sleep = lambda seconds: None
+        self.addCleanup(setattr, real_time, 'sleep', sleep)
+        alice, bob = self.start_friendly('2')
+        uid = d.sessions[alice]['user_id']
+        with d.account_lock:
+            db = d._load_accounts(); acc = d._account_in_db(db, uid)
+            acc['helps'] = [0] * 12; acc['helps'][2] = 1; acc['gold'] = 2000; d._save_accounts(db)
+        for _ in range(200):
+            tags = self.listen(alice, ready=True) + self.listen(bob, ready=True)
+            if any(t.tag == 'CMD' and t.get('CMD') == 'TIP' for t in tags):
+                break
+        question = next(t for t in tags if t.tag == 'TIPQUESTION')
+        self.assertIn('AVERAGE:0', question.get('HELP'))      # one in stock
+        self.assertIn('RANGE:2000', question.get('HELP'))     # none, but affordable
+        code, roots = self.economy(alice, 'HELP', 'HELP="AVERAGE"')
+        self.assertEqual(code, '0')
+        result = next(t for t in roots[1:] if t.tag == 'HELP')
+        self.assertTrue(result.get('RESULT').lstrip('-').isdigit())
+        self.assertEqual(self.economy(alice, 'HELP', 'HELP="AVERAGE"')[0], '1')   # once per question
+        code, roots = self.economy(alice, 'HELP', 'HELP="RANGE"')
+        self.assertEqual(code, '0')
+        answer = str(d._active_game_room(alice)['game']['question']['answer'])
+        self.assertIn(answer, next(t for t in roots[1:] if t.tag == 'HELP').get('RESULT').split(','))
+        acc = d._account_by_id(uid)
+        self.assertEqual((acc['helps'][2], acc['gold']), (0, 0))
+
+
+    def test_rejoining_a_running_match_sends_reconnect(self):
+        import time as real_time
+        sleep = real_time.sleep
+        real_time.sleep = lambda seconds: None
+        self.addCleanup(setattr, real_time, 'sleep', sleep)
+        alice, bob = self.start_friendly('2')
+        first = [t.tag for t in self.listen(alice, ready=True)]
+        self.assertNotIn('RECONNECT', first)          # match just started (state 11)
+        for _ in range(40):
+            self.listen(alice, ready=True); self.listen(bob, ready=True)
+        self.assertNotEqual(d._active_game_room(alice)['game']['state'], 11)
+        # A page refresh logs in again and starts polling from scratch.
+        d.sessions[alice]['listen_count'] = '0'
+        tags = [t.tag for t in self.listen(alice)]
+        self.assertIn('RECONNECT', tags)
+        self.assertIn('STATE', tags)
+        self.assertLess(tags.index('RECONNECT'), tags.index('STATE'))
 
 if __name__ == '__main__':
     unittest.main()

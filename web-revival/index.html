@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1">
+<title>Dobyvatel Revival</title>
+<style>
+  :root { --wood: #3b2a1c; --parch: #f3e6c4; --ink: #3a2414;
+          --gold: #f4c542; --gold2: #d99a1e; --red: #b5322a; }
+  html, body { margin: 0; height: 100%; background: var(--wood); color: var(--parch);
+               font: 15px/1.45 "Noto Sans", system-ui, sans-serif; }
+  body { background: radial-gradient(ellipse at 50% 30%, #6b4b30 0%, var(--wood) 70%); }
+  #login { min-height: 100%; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+  .card { width: min(380px, 100%); background: var(--parch); color: var(--ink); border-radius: 14px;
+          padding: 28px 28px 22px; box-shadow: 0 18px 50px rgba(0,0,0,.45), inset 0 0 0 3px #d8c08c; }
+  h1 { margin: 0 0 2px; font: 700 34px/1.1 Georgia, "Times New Roman", serif; color: var(--gold);
+       text-shadow: 0 2px 0 #8a4f0f, 0 4px 10px rgba(0,0,0,.35); text-align: center; letter-spacing: .5px; }
+  .sub { text-align: center; color: #7a5a3a; margin: 0 0 20px; font-size: 13px; }
+  label { display: block; font-weight: 600; margin: 12px 0 5px; font-size: 13px; }
+  input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 8px; border: 2px solid #cdb27a;
+          background: #fffaf0; font: inherit; color: var(--ink); outline: none; }
+  input:focus { border-color: var(--gold2); box-shadow: 0 0 0 3px rgba(244,197,66,.3); }
+  button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 9px; cursor: pointer;
+           font: 700 17px/1 inherit; color: #2b1606; background: linear-gradient(#ffd75e, var(--gold2));
+           box-shadow: 0 3px 0 #9a5d0c; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .hint { font-size: 12.5px; color: #7a5a3a; margin-top: 14px; text-align: center; }
+  .err { color: var(--red); font-size: 13.5px; min-height: 18px; margin-top: 10px; text-align: center; }
+  #game { position: fixed; inset: 0; display: none; }
+  #game > * { width: 100%; height: 100%; }
+  #logout { position: fixed; bottom: 6px; right: 8px; z-index: 5; display: none; font-size: 12px; color: #cdb995;
+            background: rgba(0,0,0,.35); padding: 3px 8px; border-radius: 6px; text-decoration: none; }
+  #logout:hover { color: #fff; }
+  #zoom { position: fixed; right: 10px; bottom: 34px; z-index: 5; display: none; flex-direction: column; gap: 4px; }
+  #zoom button { width: 30px; height: 30px; margin: 0; padding: 0; font: 700 18px/1 system-ui, sans-serif;
+                 border-radius: 7px; box-shadow: 0 2px 0 #9a5d0c; opacity: .8; }
+  #zoom button:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="login">
+  <form class="card" id="form" autocomplete="on">
+    <h1>Dobyvatel</h1>
+    <p class="sub">Revival · strategie, vědomosti, zábava</p>
+    <label for="name">Jméno</label>
+    <input id="name" name="username" autocomplete="username" required minlength="3" maxlength="24">
+    <label for="pass">Heslo</label>
+    <input id="pass" name="password" type="password" autocomplete="current-password" required minlength="4">
+    <button id="go" type="submit">Hrát</button>
+    <div class="err" id="err"></div>
+    <div class="hint">Stejný účet jako v aplikaci. Nový hráč? Zadej nové jméno a heslo – účet se vytvoří.</div>
+  </form>
+</div>
+<div id="game"></div>
+<a id="logout" href="#">Odhlásit</a>
+<div id="zoom" title="Přiblížení vesnice (také kolečko myši, +, −, 0)">
+  <button type="button" data-z="1.2">+</button>
+  <button type="button" data-z="0.833">−</button>
+  <button type="button" data-z="0">⟲</button>
+</div>
+<script>
+  const params = new URLSearchParams(location.search);
+  // build_site.py stamps a build id; /web/v/<id>/... serves the same files, so every
+  // deploy gets fresh URLs and no browser keeps running an old module.
+  const V = "/web/v/__BUILD__/";
+  // ?debug=1 lets the game log to the console (its logger uses ExternalInterface)
+  // and keeps the last messages in window.__log for inspection.
+  const DEBUG = params.has("debug");
+  // ?mobile=1 runs the phone UI (with its own in-game login) instead of the desktop client.
+  const MOBILE = params.get("mobile") === "1";
+  const STORE = "dobyvatel.session";
+  const TICKET_DAYS = 6;   // server login tickets last 7 days
+
+  // ?mute=1 (testing): keep every Web Audio context suspended, so nothing the
+  // player does can make a sound.
+  // Local test builds (build_site.py --muted) are always silent.
+  const MUTED = params.has("mute") || "__MUTED__" === "1";
+  if (MUTED) {
+    const Base = window.AudioContext || window.webkitAudioContext;
+    if (Base) {
+      class SilentAudioContext extends Base {
+        constructor(...a) { super(...a); super.suspend(); }
+        resume() { return Promise.resolve(); }
+      }
+      window.AudioContext = window.webkitAudioContext = SilentAudioContext;
+    }
+  }
+
+  if (DEBUG) {
+    window.__log = [];
+    for (const level of ["log", "warn", "error", "info"]) {
+      const orig = console[level].bind(console);
+      console[level] = (...args) => {
+        const line = args.map(String).join(" ").replace(/%c|(color|background|font-style):[^;]*;?/g, "");
+        window.__log.push(line.slice(0, 400));
+        if (window.__log.length > 600) window.__log.shift();
+        orig(...args);
+      };
+    }
+  }
+
+  window.RufflePlayer = window.RufflePlayer || {};
+  window.RufflePlayer.config = {
+    publicPath: V + "ruffle/",
+    autoplay: "on",
+    unmuteOverlay: "hidden",
+    splashScreen: false,
+    letterbox: "on",
+    contextMenu: "rightClickOnly",
+    // The page drives village zoom through ExternalInterface (our own SWF).
+    allowScriptAccess: true,
+    maxExecutionDuration: 30,
+    quality: "high",
+    logLevel: "warn",
+    // Relative URLs inside the game (shared font library) resolve from here.
+    base: V,
+    // The game asks for its fonts by export name; these are the same Tinos
+    // fonts from fonts.swf, renamed to match, plus Noto Sans for device text.
+    fontSources: ["aabasefont.ttf", "aabasefontbold.ttf", "aabasefontbold-plain.ttf",
+                  "NotoSans-Regular.ttf", "NotoSans-Bold.ttf"].map(f => V + "fonts/" + f),
+    defaultFonts: { sans: ["Noto Sans"], serif: ["aabasefont"], typewriter: ["Noto Sans"] },
+  };
+
+  function startGame(session) {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("game").style.display = "block";
+    document.getElementById("logout").style.display = MOBILE ? "none" : "block";
+    document.getElementById("zoom").style.display = MOBILE ? "none" : "flex";
+    const flashvars = { base: V + "client/", config: V + "client/clientparams_cz.xml",
+                        mobile: MOBILE ? "1" : "0" };
+    // Native display: Ruffle draws the game's real display list (keeps text
+    // outlines and glows) instead of the game's own bitmap/GPU renderer.
+    if (params.get("native") === "1") Object.assign(flashvars, { pepperflash: "1", nativedisplay: "1" });
+    if (session) Object.assign(flashvars, {
+      userid: session.userid, username: session.username, guid: session.guid,
+      time: session.time, sign: session.sign, stoc: session.stoc, loginsystem: "MAIL",
+    });
+    const load = () => {
+      const player = window.RufflePlayer.newest().createPlayer();
+      if (MUTED) player.volume = 0;
+      document.getElementById("game").appendChild(player);
+      player.load({ url: V + "trclient11_web.swf", parameters: flashvars });
+      window.__player = player;
+      // Village zoom: the wheel is caught here because browsers do not always
+      // hand it to the player; VillageMap ignores it outside the village.
+      const zoom = (factor, e) => {
+        if (typeof player.webZoom !== "function") return false;
+        const r = player.getBoundingClientRect();
+        const fx = e ? (e.clientX - r.left) / r.width : 0.5, fy = e ? (e.clientY - r.top) / r.height : 0.5;
+        try { return player.webZoom(factor, fx, fy); } catch (err) { return false; }
+      };
+      document.getElementById("game").addEventListener("wheel", (e) => {
+        if (MOBILE || !e.deltaY) return;
+        if (zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, e)) { e.preventDefault(); e.stopPropagation(); }
+      }, { capture: true, passive: false });
+      for (const b of document.querySelectorAll("#zoom button"))
+        b.addEventListener("click", () => zoom(Number(b.dataset.z)));
+    };
+    if (window.RufflePlayer.newest) load();
+    else window.addEventListener("load", load);
+  }
+
+  function savedSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (s && Date.now() / 1000 - Number(s.time) < TICKET_DAYS * 86400) return s;
+    } catch (e) {}
+    localStorage.removeItem(STORE);
+    return null;
+  }
+
+  document.getElementById("logout").addEventListener("click", (e) => {
+    e.preventDefault(); localStorage.removeItem(STORE); location.reload();
+  });
+
+  document.getElementById("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const go = document.getElementById("go"), err = document.getElementById("err");
+    go.disabled = true; err.textContent = "";
+    try {
+      const res = await fetch("/mobil.php", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cmd: "login", loginname: document.getElementById("name").value.trim(),
+                               password: document.getElementById("pass").value }) });
+      const reply = await res.json();
+      if (reply.error || !reply.data || !reply.data.sign) throw new Error(reply.errormsg || "Přihlášení se nezdařilo.");
+      localStorage.setItem(STORE, JSON.stringify(reply.data));
+      startGame(reply.data);
+    } catch (ex) {
+      err.textContent = ex.message || "Server je nedostupný.";
+      go.disabled = false;
+    }
+  });
+
+  if (MOBILE) startGame(null);
+  else { const s = savedSession(); if (s) startGame(s); }
+</script>
+<script src="/web/v/__BUILD__/ruffle/ruffle.js"></script>
+</body>
+</html>

@@ -8,9 +8,12 @@ key, which lets a local server accept the initial LOGIN without possessing the
 retired service's RSA private key.
 """
 from __future__ import annotations
-import argparse, hashlib, hmac, json, os, re, secrets, struct, threading, time, xml.etree.ElementTree as ET
+import argparse, hashlib, hmac, json, os, re, secrets, struct, sys, threading, time, xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
+
+import admin
+import web
 
 KEY = bytes(range(1, 33))
 MASK = 0xFFFFFFFF
@@ -34,6 +37,16 @@ CZ_NEIGHBOURS: dict[int, tuple[int, ...]] = {
 # These are Config.longrulesorder / Semu.rotation and Semu.warorderstart.
 LONG_ORDER = '123231312132213321'
 SHORT_WAR_ORDER = '123231312444'
+# Attack order per round, by number of players. "R" = the last blitz round,
+# ordered by points when it starts (Semu writes it as "444" for 3 players).
+# The 3-player orders are Semu's; 4 players rotate the same way.
+WAR_ROUNDS = {
+    3: {'long': ['123', '231', '312', '132', '213', '321'],
+        'short': ['123', '231', '312', 'R']},
+    4: {'long': ['1234', '2341', '3412', '4123', '4321', '3214'],
+        'short': ['1234', '2341', '3412', 'R']},
+}
+MAX_PLAYERS = 4
 CMD_TIMEOUT = 30
 # A human command is completed server-side if the client never answers.
 CMD_GRACE = 30
@@ -45,24 +58,85 @@ next_friendly_room = 1
 
 DEFAULT_SETTINGS: dict[str, object] = {
     'server_name': 'Dobyvatel Revival', 'start_gold': 1000,
-    'max_players_per_room': 3, 'season_enabled': False,
+    'max_players_per_room': 3, 'match_players': 3, 'season_enabled': False,
     'season_id': 'revival-1', 'season_name': 'Revival Season 1',
     'season_xp_per_game': 25, 'season_xp_per_tier': 100,
-    'season_tiers': 20,
+    'season_tiers': 20, 'registration_open': True,
 }
 
-def _load_questions() -> list[dict[str, object]]:
+def _read_json(path: str, default: object) -> object:
     try:
-        with open(QUESTIONS_FILE, encoding='utf-8') as fh:
-            values = json.load(fh)
+        with open(path, encoding='utf-8') as fh:
+            return json.load(fh)
     except (FileNotFoundError, json.JSONDecodeError, OSError):
-        values = []
-    valid = []
-    for item in values if isinstance(values, list) else []:
-        if (isinstance(item, dict) and item.get('type') == 'tip' and
-                str(item.get('question', '')).strip() and
-                isinstance(item.get('answer'), int)):
-            valid.append(item)
+        return default
+
+def _write_data_json(name: str, value: object) -> None:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    path = os.path.join(DATA_DIR, name); tmp = path + '.tmp'
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+        json.dump(value, fh, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+# Dashboard edits live in DATA_DIR: deploys replace questions_cz.json and the
+# install directory is read-only for the service.
+def _custom_questions() -> list[dict[str, object]]:
+    values = _read_json(os.path.join(DATA_DIR, 'questions_custom.json'), [])
+    return [q for q in values if isinstance(q, dict)] if isinstance(values, list) else []
+
+def _disabled_questions() -> set[str]:
+    values = _read_json(os.path.join(DATA_DIR, 'questions_disabled.json'), [])
+    return {str(v) for v in values} if isinstance(values, list) else set()
+
+def _question_bank(*, include_disabled: bool = False) -> list[dict[str, object]]:
+    values = _read_json(QUESTIONS_FILE, [])
+    bank = [q for q in values if isinstance(q, dict)] if isinstance(values, list) else []
+    bank += _custom_questions()
+    if include_disabled: return bank
+    disabled = _disabled_questions()
+    return [q for q in bank if str(q.get('id')) not in disabled]
+
+def _save_custom_question(item: dict[str, object]) -> None:
+    _write_data_json('questions_custom.json', _custom_questions() + [item])
+
+def _delete_custom_question(qid: str) -> bool:
+    items = _custom_questions()
+    kept = [q for q in items if str(q.get('id')) != qid]
+    if len(kept) == len(items): return False
+    _write_data_json('questions_custom.json', kept)
+    return True
+
+def _set_question_disabled(qid: str, disabled: bool) -> None:
+    values = _disabled_questions()
+    if disabled: values.add(qid)
+    else: values.discard(qid)
+    _write_data_json('questions_disabled.json', sorted(values))
+
+QUESTION_CATEGORIES = {1: 'Hudba a umění', 2: 'Kalendář', 3: 'Zeměpis', 4: 'Historie',
+                       5: 'Literatura', 6: 'Matematika', 7: 'Věda', 8: 'Sport',
+                       9: 'Film a TV', 10: 'Ostatní'}
+
+def _qcats_tag() -> str:
+    """Sys.tagproc_QCATS: without this list FriendlyGame hides its subject picker."""
+    used = {int(q.get('category', 0) or 0) for q in _question_bank()}
+    cats = [f'{cid}^{name}' for cid, name in QUESTION_CATEGORIES.items() if cid in used]
+    return '<QCATS ' + attrs(CATEGORIES='|'.join(cats)) + ' />'
+
+def _parse_qcats(value: object) -> set[int]:
+    return {int(part) for part in str(value or '').split(',') if part.strip().isdigit()}
+
+def _in_categories(game: dict[str, object], questions: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Keep the room's chosen subjects; fall back to everything if none match."""
+    wanted = game.get('qcats') or set()
+    if not wanted: return questions
+    chosen = [q for q in questions if int(q.get('category', 0) or 0) in wanted]
+    return chosen or questions
+
+def _load_questions() -> list[dict[str, object]]:
+    valid = [item for item in _question_bank()
+             if item.get('type') == 'tip' and str(item.get('question', '')).strip() and
+             isinstance(item.get('answer'), int)]
     if valid:
         return valid
     return [{'id': 'fallback-1348', 'type': 'tip', 'category': 4, 'difficulty': 1,
@@ -71,7 +145,7 @@ def _load_questions() -> list[dict[str, object]]:
 
 def _select_question(game: dict[str, object]) -> dict[str, object]:
     """Choose a supported numeric question without immediate repetition."""
-    questions = _load_questions()
+    questions = _in_categories(game, _load_questions())
     history = game.setdefault('question_history', [])
     if not isinstance(history, list):
         history = game['question_history'] = []
@@ -88,13 +162,8 @@ def _current_question(game: dict[str, object]) -> dict[str, object]:
     return question if isinstance(question, dict) else _select_question(game)
 
 def _load_mc_questions() -> list[dict[str, object]]:
-    try:
-        with open(QUESTIONS_FILE, encoding='utf-8') as fh:
-            values = json.load(fh)
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
-        values = []
-    valid = [item for item in (values if isinstance(values, list) else [])
-             if isinstance(item, dict) and item.get('type') == 'mc' and
+    valid = [item for item in _question_bank()
+             if item.get('type') == 'mc' and
              str(item.get('question', '')).strip() and
              isinstance(item.get('answers'), list) and len(item['answers']) == 4]
     return valid or [{'id': 'fallback-mc', 'type': 'mc', 'category': 4,
@@ -104,7 +173,7 @@ def _load_mc_questions() -> list[dict[str, object]]:
 
 def _select_mc_question(game: dict[str, object]) -> dict[str, object]:
     """Choose a four-option question; the first stored answer is the correct one."""
-    questions = _load_mc_questions()
+    questions = _in_categories(game, _load_mc_questions())
     history = game.setdefault('mc_history', [])
     recent = set(history[-12:])
     candidates = [q for q in questions if str(q.get('id')) not in recent] or questions
@@ -122,7 +191,15 @@ def _settings() -> dict[str, object]:
         if isinstance(saved, dict): value.update(saved)
     except (FileNotFoundError, json.JSONDecodeError, OSError):
         pass
+    override = _read_json(os.path.join(DATA_DIR, 'settings_override.json'), {})
+    if isinstance(override, dict): value.update(override)
     return value
+
+def _save_settings_override(values: dict[str, object]) -> None:
+    current = _read_json(os.path.join(DATA_DIR, 'settings_override.json'), {})
+    current = current if isinstance(current, dict) else {}
+    current.update(values)
+    _write_data_json('settings_override.json', current)
 
 def _season_status(account: dict[str, object]) -> dict[str, object]:
     settings = _settings(); season_id = str(settings.get('season_id', 'revival-1'))
@@ -140,17 +217,104 @@ def _season_status(account: dict[str, object]) -> dict[str, object]:
             'xp_to_next': 0 if tier >= tiers else per_tier - (xp % per_tier),
             'claimed': list(account.get('season_claimed', []))}
 
+# --- Village economy: forges (help "boosters"), market and in-match helps ------
+# Order is Config.helpfieldname / Config.helpindexes (FH, MP and HP use it too).
+HELP_NAMES = ['SELHALF', 'SELANSW', 'TIPAVER', 'TIPRANG', 'AIRBORNE', 'SUBJECT',
+              'FORTRESS', 'SERIES1', 'SERIES2', 'SERIES3', 'SERIES4', 'SERIES5']
+FORGE_COUNT = 9                       # village buildings fed by HFS/HFUG
+FORGE_MAX_LEVEL = 5
+FORGE_UPGRADE_PRICES = (5000, 15000, 40000, 100000)   # level n -> n + 1
+# Market offers per help, "amount,price" x 3 (prices from Semu's GAMEPARAMS).
+MARKET = (['1,1000,10,9000,100,70000'] * 7 +
+          ['1,20000,2,40000,3,60000', '1,50000,2,100000,3,150000',
+           '1,100000,2,200000,3,300000', '1,200000,2,400000,3,600000',
+           '1,500000,2,1000000,3,1500000'])
+HELP_PRICES = [2000] * 7 + [20000, 50000, 100000, 200000, 500000]
+# In-match help name -> help index (MCQuestionMov / GuessQuestionMov buttons).
+MATCH_HELPS = {'HALF': 0, 'ANSWERS': 1, 'AVERAGE': 2, 'RANGE': 3}
+
+def _helps(account: dict[str, object]) -> list[int]:
+    values = account.get('helps')
+    if not isinstance(values, list) or len(values) != len(HELP_NAMES):
+        values = [int(account.get('powerups', 0) or 0)] * len(HELP_NAMES)
+        account['helps'] = values
+    return values
+
+def _add_helps(account: dict[str, object], amount: int, index: int | None = None) -> None:
+    helps = _helps(account)
+    for n in ([index] if index is not None else range(7)):
+        helps[n] = max(0, int(helps[n]) + amount)
+
+def _forge_levels(account: dict[str, object]) -> list[int]:
+    levels = account.get('forge_levels')
+    if not isinstance(levels, list) or len(levels) != FORGE_COUNT:
+        levels = account['forge_levels'] = [1] * FORGE_COUNT
+    return levels
+
+def _today(now: float | None = None) -> str:
+    return time.strftime('%Y-%m-%d', time.localtime(time.time() if now is None else now))
+
+def _seconds_to_midnight(now: float | None = None) -> int:
+    now = time.time() if now is None else now; t = time.localtime(now)
+    midnight = time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 0, 0, 0, 0, 0, -1))
+    return max(1, int(midnight - now))
+
+def _daily_forge(account: dict[str, object], day: str | None = None) -> int:
+    """Today's free reward building: random per player and day, never twice in a row."""
+    def pick(d: str) -> int:
+        digest = hashlib.sha256(f"{account.get('id')}:{d}".encode()).digest()
+        return digest[0] % FORGE_COUNT
+    day = day or _today()
+    t = time.strptime(day, '%Y-%m-%d')
+    yesterday = _today(time.mktime((t.tm_year, t.tm_mon, t.tm_mday - 1, 12, 0, 0, 0, 0, -1)))
+    today = pick(day)
+    return (today + 1) % FORGE_COUNT if today == pick(yesterday) else today
+
+def _daily_ready(account: dict[str, object]) -> bool:
+    return account.get('daily_claimed') != _today()
+
+def _forge_states(account: dict[str, object]) -> str:
+    """MYDATA HFS: level-1, production count, production hours, seconds left.
+    Only today's reward building is ready (0 s); the rest count down to midnight,
+    so the village shows one collect bubble per day instead of nine."""
+    levels = _forge_levels(account); daily = _daily_forge(account)
+    wait = _seconds_to_midnight(); ready = _daily_ready(account)
+    return '|'.join(f'{lvl - 1},{lvl},24,{0 if (n == daily and ready) else wait}'
+                    for n, lvl in enumerate(levels))
+
+def _forge_upgrades(account: dict[str, object]) -> str:
+    """GAMEPARAMS HFUG: next level-1, its production count/hours and the price."""
+    out = []
+    for lvl in _forge_levels(account):
+        out.append('0,0,0,0' if lvl >= FORGE_MAX_LEVEL else
+                   f'{lvl},{lvl + 1},24,{FORGE_UPGRADE_PRICES[lvl - 1]}')
+    return '|'.join(out)
+
+def _gameparams_tag(account: dict[str, object]) -> str:
+    return '<GAMEPARAMS ' + attrs(
+        BADGEBONUSES='3,4,5,6,7,8,9|2,3,4,5,6,7,8|1,2,3,4,5,6,7|1,2,3,4,5,6,7|'
+                     '1,2,3,4,5,6,7|1,2,3,4,5,6,7|4,5,6,7,8,9,10|1,0,0,0,0,0,0',
+        NRG='15,3', HFUG=_forge_upgrades(account), MP='|'.join(MARKET),
+        HP=','.join(map(str, HELP_PRICES))) + ' />'
+
+def _match_help_price(account: dict[str, object], name: str, used: set[str]) -> int:
+    """Question HELP values: 0 in stock, >0 gold price, -2 used, -3 can't afford."""
+    index = MATCH_HELPS[name]
+    if name in used: return -2
+    if _helps(account)[index] > 0: return 0
+    return HELP_PRICES[index] if int(account.get('gold', 0)) >= HELP_PRICES[index] else -3
+
 def _season_reward(account: dict[str, object], tier: int) -> dict[str, object]:
     """Grant an automatic, fully-free reward for one newly reached tier."""
     reward: dict[str, object]
     if tier == 20:
         account['buildings_unlocked'] = True; account['castle_level'] = 7
-        account['powerups'] = int(account.get('powerups', 0)) + 25
+        _add_helps(account, 25)
         reward = {'type': 'grand_bundle', 'buildings_unlocked': True,
                   'castle_level': 7, 'hints': 25}
     elif tier % 5 == 0:
         account['castle_level'] = min(7, int(account.get('castle_level', 1)) + 1)
-        account['powerups'] = int(account.get('powerups', 0)) + 5
+        _add_helps(account, 5)
         reward = {'type': 'upgrade', 'castle_level': account['castle_level'], 'hints': 5}
     elif tier % 4 == 0:
         account['lives'] = int(account.get('lives', 0)) + 3
@@ -162,7 +326,7 @@ def _season_reward(account: dict[str, object], tier: int) -> dict[str, object]:
         account['gold'] = int(account.get('gold', 0)) + 500
         reward = {'type': 'gold', 'amount': 500}
     else:
-        account['powerups'] = int(account.get('powerups', 0)) + 3
+        _add_helps(account, 3)
         reward = {'type': 'hints', 'amount': 3}
     reward['tier'] = tier
     return reward
@@ -263,19 +427,43 @@ def _friendly_room_tag(room: dict[str, object]) -> str:
     return '<SEPROOM ' + attrs(**values) + ' />'
 
 def _room_rule(room: dict[str, object]) -> int:
-    """Friendly RULES="2" and lobby room 2 are the long campaign (game rule 0)."""
-    return 0 if str(room.get('rules', '1')) == '2' else 1
+    """Friendly RULES follow the client's game_rule_N strings: "1" = Dlouhá kampaň
+    (game rule 0), "2" = Bleskový útok (game rule 1). Lobby room 2 is the long campaign."""
+    return 0 if str(room.get('rules', '2')) == '1' else 1
 
-def _new_match(rule: int) -> dict[str, object]:
+def _war_order_string(rounds: list[str], n: int) -> str:
+    """WO attribute: the rounds concatenated, the ranked round as n+1 digits."""
+    return ''.join(str(n + 1) * n if r == 'R' else r for r in rounds)
+
+def _slots(game: dict[str, object]) -> range:
+    return range(1, int(game.get('n', 3)) + 1)
+
+def _legacy_client(cid: str) -> bool:
+    """The stock Android (AIR) client draws three players and no more."""
+    return bool(sessions.get(cid, {}).get('legacy_client'))
+
+def _match_players(cids: tuple[str, ...] | list[str] = ()) -> int:
+    """Players per match: 4 only when every human in it has the web client."""
+    if any(_legacy_client(cid) for cid in cids):
+        return 3
+    try: value = int(_settings().get('match_players', 3))
+    except (TypeError, ValueError): value = 3
+    return 4 if value == 4 else 3
+
+def _new_match(rule: int, n: int = 3) -> dict[str, object]:
+    n = 4 if n == 4 else 3
+    rounds = list(WAR_ROUNDS[n]['long' if rule == 0 else 'short'])
     return {
-        'rule': rule, 'state': 11, 'round': 1, 'phase': 0, 'lpnum': 0,
+        'rule': rule, 'n': n, 'rounds': rounds, 'state': 11, 'round': 1, 'phase': 0, 'lpnum': 0,
         'nextplayer': 0, 'offender': 0, 'defender': 0, 'baseattack': False,
-        'available': 0, 'warorder': LONG_ORDER if rule == 0 else SHORT_WAR_ORDER,
+        'available': 0, 'warorder': _war_order_string(rounds, n),
         'fao': '',
         'players': [None] + [{'points': 0, 'base': 0, 'basestate': 0, 'selection': 0,
                               'answer': -1, 'tip': None, 'tiptime': 0.0,
                               'passive': False, 'deadtime': 0.0, 'cmd': '',
-                              'cmd_tag': '', 'cmd_due': 0.0} for _ in range(3)],
+                              'cmd_tag': '', 'cmd_due': 0.0,
+                              'stats': {'answers': 0, 'good': 0, 'tips': 0,
+                                        'tipwins': 0, 'towers': 0}} for _ in range(n)],
         'areas': [None] + [{'owner': 0, 'value': 0, 'base': False, 'fortress': False}
                            for _ in range(MAP_AREA_COUNT)],
         'tiporder': [], 'tipwinorder': [], 'tipstart': 0.0, 'expect': set(),
@@ -284,10 +472,20 @@ def _new_match(rule: int) -> dict[str, object]:
     }
 
 def _friendly_game_setup(room: dict[str, object]) -> None:
-    room['game'] = _new_match(_room_rule(room)); room['started'] = True
+    slots = room.get('slots', [])
+    if len(slots) > 3 and any(map(_legacy_client, _friendly_members(room))):
+        # A phone joined: give up the extra robot seat.
+        bot = max((i for i, slot in enumerate(slots) if slot.get('kind') == 'bot'), default=None)
+        if bot is not None:
+            del slots[bot]
+    room['game'] = _new_match(_room_rule(room), len(room.get('slots', [])))
+    room['started'] = True
+    room['game']['qcats'] = _parse_qcats(room.get('qcats'))
     for cid in _friendly_members(room):
         sessions[cid].update({'screen': 'MAP_WD', 'listen_count': '0',
-                              'game_recorded': '0'})
+                              'game_recorded': '0', 'chat_seen': '0'})
+    admin.log_event('match', 'Friendly match started: ' + ', '.join(
+        sessions[c]['name'] for c in _friendly_members(room)))
     _game_handle(room)
     _friendly_mark_lobbies()
 
@@ -295,14 +493,15 @@ def _solo_game_setup(cid: str) -> dict[str, object]:
     """Represent a player-versus-two-bots match with the shared state machine."""
     session = sessions[cid]
     room: dict[str, object] = {
-        'id': 1, 'rules': '2' if session.get('roomsel') == '2' else '1',
-        'qcats': '', 'code': '', 'owner': cid, 'members': [cid], 'started': True,
-        'slots': [{'kind': 'human', 'cid': cid}, {'kind': 'bot'}, {'kind': 'bot'}],
+        'id': 1, 'rules': '1' if session.get('roomsel') == '2' else '2',
+        'qcats': '', 'code': '', 'owner': cid, 'members': [cid], 'started': True, 'solo': True,
+        'slots': [{'kind': 'human', 'cid': cid}] + [{'kind': 'bot'}] * (_match_players([cid]) - 1),
         'generation': 0,
     }
-    room['game'] = _new_match(_room_rule(room))
+    room['game'] = _new_match(_room_rule(room), len(room['slots']))
     session.update({'screen': 'MAP_WD', 'listen_count': '0', 'solo_room': room,
-                    'game_recorded': '0'})
+                    'game_recorded': '0', 'chat_seen': '0'})
+    admin.log_event('match', f"{session['name']} started a bot match")
     _game_handle(room)
     return room
 
@@ -354,7 +553,7 @@ def _available_areas(game: dict[str, object], slot: int) -> int:
         owner = areas[n]['owner']
         if owner == slot: own.update(CZ_NEIGHBOURS[n])
         elif owner: opponents.update(CZ_NEIGHBOURS[n])
-    selected = {players[s]['selection'] for s in range(1, 4)}
+    selected = {players[s]['selection'] for s in _slots(game)}
     mask = 0
     for n in range(1, MAP_AREA_COUNT + 1):
         area = areas[n]
@@ -382,28 +581,29 @@ def _set_state(game: dict[str, object], state: int, rnd: int, phase: int) -> Non
     game.update({'state': state, 'round': rnd, 'phase': phase})
 
 def _reset_selections(game: dict[str, object]) -> None:
-    for slot in range(1, 4): game['players'][slot]['selection'] = 0
+    for slot in _slots(game): game['players'][slot]['selection'] = 0
     game['available'] = 0
 
 def _rotation_player(game: dict[str, object], rnd: int, lpnum: int) -> int:
-    if game['state'] == 2:
-        order = LONG_ORDER
-    else:
-        if rnd == 4 and game['warorder'][9:10] == '4':
-            ranked = sorted(range(1, 4), key=lambda s: -game['players'][s]['points'])
-            game['warorder'] = game['warorder'][:9] + ''.join(map(str, ranked))
-        order = game['warorder']
-    index = (rnd - 1) * 3 + lpnum - 1
-    return int(order[index]) if 0 <= index < len(order) else 0
+    n = int(game.get('n', 3))
+    rounds = WAR_ROUNDS[n]['long'] if game['state'] == 2 else game['rounds']
+    if not 1 <= rnd <= len(rounds) or not 1 <= lpnum <= n:
+        return 0
+    if rounds[rnd - 1] == 'R':
+        ranked = sorted(_slots(game), key=lambda s: -game['players'][s]['points'])
+        rounds[rnd - 1] = ''.join(map(str, ranked))
+        game['warorder'] = _war_order_string(rounds, n)
+    return int(rounds[rnd - 1][lpnum - 1])
 
 def _war_rounds(game: dict[str, object]) -> int:
-    return 6 if game['state'] == 2 or game['rule'] == 0 else 4
+    n = int(game.get('n', 3))
+    return len(WAR_ROUNDS[n]['long'] if game['state'] == 2 else game['rounds'])
 
 def _calc_next_player(game: dict[str, object]) -> None:
     limit = _war_rounds(game)
     while game['round'] <= limit:
         game['lpnum'] += 1
-        if game['lpnum'] > 3:
+        if game['lpnum'] > int(game.get('n', 3)):
             game['round'] += 1; game['lpnum'] = 1
         game['nextplayer'] = _rotation_player(game, game['round'], game['lpnum'])
         if game['nextplayer'] > 0 and not game['players'][game['nextplayer']]['passive']:
@@ -426,12 +626,14 @@ def _set_select_cmd(game: dict[str, object], slot: int) -> None:
 def _prepare_answers(game: dict[str, object], slots: list[int]) -> None:
     game.update({'tiporder': [], 'tipwinorder': [], 'tipstart': time.monotonic(),
                  'expect': set(slots)})
-    for slot in range(1, 4):
-        game['players'][slot].update({'tip': None, 'tiptime': 0.0, 'answer': -1})
+    for slot in _slots(game):
+        game['players'][slot].update({'tip': None, 'tiptime': 0.0, 'answer': -1,
+                                      'helps_used': set()})
 
 def _ask_tip(game: dict[str, object], slots: list[int]) -> None:
     question = _select_question(game)
     _prepare_answers(game, slots)
+    game['last_question'] = 'tip'
     game['tag_question'] = '<TIPQUESTION ' + attrs(
         QUESTION=question['question'], ALLOWMARK=1,
         THEME=int(question.get('category', 4)), HELP='{AVERAGE:-3,RANGE:-3}') + ' />'
@@ -445,6 +647,8 @@ def _ask_mc(game: dict[str, object], slots: list[int],
     correct = options[0]
     secrets.SystemRandom().shuffle(options)
     game['mc_good'] = options.index(correct) + 1
+    game['mc_question'] = {'question': question['question'], 'options': options}
+    game['last_question'] = 'mc'
     _prepare_answers(game, slots)
     game['tag_question'] = '<QUESTION ' + attrs(
         QUESTION=question['question'], ALLOWMARK=1,
@@ -471,6 +675,10 @@ def _rank_tips(game: dict[str, object]) -> None:
         _tip_distance(game, s), players[s]['tiptime']))
 
 def _tip_tags(game: dict[str, object]) -> str:
+    order = game['tipwinorder']
+    for slot in game['expect']:
+        stats = game['players'][slot]['stats']; stats['tips'] += 1
+        if order and order[0] == slot: stats['tipwins'] += 1
     values: dict[str, object] = {'TIMEORDER': ''.join(map(str, game['tiporder']))}
     for slot in game['tiporder']:
         player = game['players'][slot]; diff = _tip_distance(game, slot)
@@ -484,8 +692,11 @@ def _tip_tags(game: dict[str, object]) -> str:
                                   GOOD=int(game['question']['answer'])) + ' />')
 
 def _answer_result_tag(game: dict[str, object]) -> str:
+    for slot in game['expect']:
+        stats = game['players'][slot]['stats']; stats['answers'] += 1
+        if game['players'][slot]['answer'] == game['mc_good']: stats['good'] += 1
     values: dict[str, object] = {}
-    for slot in range(1, 4):
+    for slot in _slots(game):
         answer = game['players'][slot]['answer']
         if answer >= 0: values[f'PLAYER{slot}'] = answer
     values['GOOD'] = game['mc_good']
@@ -515,25 +726,23 @@ def _defeat(game: dict[str, object], offender: int, defender: int) -> None:
                               'deadtime': time.monotonic()})
 
 def _equal_points(game: dict[str, object]) -> int:
-    points = [game['players'][slot]['points'] for slot in range(1, 4)]
-    pairs = sum(1 for a, b in ((0, 1), (0, 2), (1, 2))
-                if points[a] > 0 and points[a] == points[b])
-    return 2 if pairs == 1 else pairs
+    """Number of players sharing a score with someone (Semu: 0, 2 or 3 for 3 players)."""
+    return len(_tied_slots(game))
 
 def _tied_slots(game: dict[str, object]) -> list[int]:
     players = game['players']
-    return [n for n in range(1, 4) if any(
+    return [n for n in _slots(game) if any(
         n != m and players[n]['points'] > 0 and players[n]['points'] == players[m]['points']
-        for m in range(1, 4))]
+        for m in _slots(game))]
 
 def _placings(game: dict[str, object]) -> list[int]:
     players = game['players']
-    return sorted(range(1, 4), key=lambda s: (
+    return sorted(_slots(game), key=lambda s: (
         -players[s]['points'], 1 if players[s]['deadtime'] else 0,
         -players[s]['deadtime']))
 
 def _active_players(game: dict[str, object]) -> int:
-    return sum(1 for slot in range(1, 4) if not game['players'][slot]['passive'])
+    return sum(1 for slot in _slots(game) if not game['players'][slot]['passive'])
 
 def _emit(room: dict[str, object], *, gameover: bool = False) -> None:
     """Freeze the current match state as the next long-poll message."""
@@ -548,24 +757,24 @@ def _emit(room: dict[str, object], *, gameover: bool = False) -> None:
     if game['state'] == 4: cp += f",{game['defender']}"
     state_attrs: dict[str, object] = {
         'SCR': 'MAP_WD', 'ST': f"{game['state']},{game['round']},{game['phase']}",
-        'CP': cp, 'HC': '123', 'CHS': '0,0,0',
-        'PTS': ','.join(str(players[s]['points']) for s in range(1, 4)),
-        'SEL': ''.join(f"{max(0, players[s]['selection']):02x}" for s in range(1, 4)),
+        'CP': cp, 'HC': ''.join(map(str, _slots(game))), 'CHS': ','.join('0' for _ in _slots(game)),
+        'PTS': ','.join(str(players[s]['points']) for s in _slots(game)),
+        'SEL': ''.join(f"{max(0, players[s]['selection']):02x}" for s in _slots(game)),
         'B': ''.join(f"{players[s]['base'] + (players[s]['basestate'] << 6):02x}"
-                     for s in range(1, 4)),
+                     for s in _slots(game)),
         'A': ''.join(area_codes), 'AA': f"{game['available']:06x}", 'UH': '0', 'RT': 'F',
     }
     if game['state'] == 4: state_attrs['WO'] = game['warorder']
     if game['state'] == 3: state_attrs['FAO'] = game['fao']
     game['view'] = {
         'state': state_attrs, 'gameover': gameover,
-        'cmds': {s: players[s]['cmd_tag'] for s in range(1, 4)},
+        'cmds': {s: players[s]['cmd_tag'] for s in _slots(game)},
         'extra': game['tag_question'] + game['tag_results'],
     }
     game['tag_question'] = ''
     game['ready'] = set(); game['ready_all'] = False
     now = time.monotonic()
-    for slot in range(1, 4):
+    for slot in _slots(game):
         player = players[slot]
         if player['cmd'] and not player['cmd_due']:
             player['cmd_due'] = now + (secrets.SystemRandom().uniform(*BOT_DELAY)
@@ -580,6 +789,7 @@ def _war_win(game: dict[str, object]) -> None:
         area['fortress'] = False; game['phase'] = 15
     elif game['baseattack']:
         game['players'][game['defender']]['basestate'] += 1; game['phase'] = 15
+        offender['stats']['towers'] += 1
     else:
         _occupy(game, offender['selection'], game['offender'])
 
@@ -596,10 +806,23 @@ def _war_advance(game: dict[str, object]) -> None:
 def _record_match(room: dict[str, object]) -> None:
     game = room['game']
     if game['game_recorded']: return
-    winner = _placings(game)[0]
+    order = _placings(game); winner = order[0]
+    total = sum(game['players'][n]['points'] for n in _slots(game)) or 1
+    levels = {n: _slot_level(room, n) for n in _slots(game)}
     for member in _friendly_humans(room):
-        record_game_complete(sessions[member], won=_friendly_slot(room, member) == winner)
+        slot = _friendly_slot(room, member); player = game['players'][slot]
+        others = [levels[n] for n in _slots(game) if n != slot]
+        record_game_complete(sessions[member], won=slot == winner, summary={
+            'place': order.index(slot) + 1 if slot in order else 3,
+            'share': player['points'] / total,
+            'full_map': all(a['owner'] == slot for a in game['areas'][1:]),
+            'opp_level': sum(others) / len(others),
+            'friendly': not room.get('solo'),
+            **player['stats']})
     game['game_recorded'] = True
+    names = [sessions[c]['name'] if c in sessions else 'Robot'
+             for c in [str(s.get('cid', '')) for s in room.get('slots', [])]]
+    admin.log_event('match', f'Match finished, winner: {names[winner - 1]}')
 
 def _game_jump(room: dict[str, object], phase: int) -> None:
     room['game']['phase'] = phase
@@ -631,7 +854,7 @@ def _game_handle(room: dict[str, object]) -> None:
                 player['base'] = player['selection']; player['points'] += 1000
                 _emit(room)
                 game['lpnum'] += 1
-                if game['lpnum'] > 3:
+                if game['lpnum'] > game['n']:
                     _set_state(game, 2 if game['rule'] == 0 else 3, 1, 0)
                 else:
                     game['phase'] = 1 if game['rule'] == 0 else 3
@@ -650,17 +873,17 @@ def _game_handle(room: dict[str, object]) -> None:
         elif phase == 3:
             if players[game['nextplayer']]['selection'] != 0:
                 _emit(room)
-                done = all(players[s]['selection'] != 0 for s in range(1, 4))
+                done = all(players[s]['selection'] != 0 for s in _slots(game))
                 game['phase'] = 4 if done else 1
         elif phase == 4:
-            _ask_mc(game, [1, 2, 3]); _emit(room); game['phase'] = 5
+            _ask_mc(game, list(_slots(game))); _emit(room); game['phase'] = 5
         elif phase == 5:
             if _all_answered(game, 'mc'): _game_jump(room, 6)
         elif phase == 6:
             game['tag_results'] = _answer_result_tag(game); _emit(room); game['phase'] = 7
         elif phase == 7:
             game['tag_results'] = ''
-            for slot in range(1, 4):
+            for slot in _slots(game):
                 player = players[slot]
                 if player['selection'] > 0 and player['answer'] == game['mc_good']:
                     _occupy(game, player['selection'], slot)
@@ -674,7 +897,7 @@ def _game_handle(room: dict[str, object]) -> None:
             game.update({'lpnum': 0, 'nextplayer': 0, 'tag_results': ''})
             _reset_selections(game); _emit(room); game['phase'] = 1
         elif phase == 1:
-            _ask_tip(game, [1, 2, 3]); _emit(room); game['phase'] = 2
+            _ask_tip(game, list(_slots(game))); _emit(room); game['phase'] = 2
         elif phase == 2:
             if _all_answered(game, 'tip'): _game_jump(room, 3)
         elif phase == 3:
@@ -841,7 +1064,7 @@ def _game_tick(room: dict[str, object]) -> None:
     game = room.get('game')
     if not isinstance(game, dict): return
     now = time.monotonic(); rng = secrets.SystemRandom()
-    for slot in range(1, 4):
+    for slot in _slots(game):
         player = game['players'][slot]
         if not player['cmd'] or not player['cmd_due'] or now < player['cmd_due']:
             continue
@@ -884,6 +1107,23 @@ def _game_leave(room: dict[str, object], cid: str) -> None:
             game['ready_all'] = True
             _game_handle(room)
     _friendly_mark(room)
+
+def _room_chat(room: dict[str, object], slot: int, text: str, *, by_admin: bool = False) -> None:
+    """Queue an in-game chat line; long polls deliver it as <MESSAGE FROM MSG>."""
+    chat = room.setdefault('chat', [])
+    seq = int(room.get('chat_seq', 0)) + 1; room['chat_seq'] = seq
+    chat.append({'seq': seq, 'from': slot, 'text': text, 't': int(time.time()),
+                 'admin': by_admin})
+    del chat[:-100]
+    admin.log_event('chat', f"{'[admin] ' if by_admin else ''}P{slot}: {text}")
+
+def _pending_chat(room: dict[str, object] | None, session: dict[str, str]) -> list[str]:
+    if not room: return []
+    seen = int(session.get('chat_seen', '0'))
+    fresh = [m for m in room.get('chat', []) if m['seq'] > seen]
+    if not fresh: return []
+    session['chat_seen'] = str(fresh[-1]['seq'])
+    return ['<MESSAGE ' + attrs(FROM=m['from'], MSG=m['text']) + ' />' for m in fresh]
 
 def _load_accounts() -> dict[str, object]:
     try:
@@ -930,6 +1170,7 @@ def _new_account(db: dict[str, object], username: str, password: str,
         'gold': max(0, int(settings.get('start_gold', 1000))), 'level': 1, 'xp': 0,
         'friend_code': _new_friend_code(db),
         'friends': [], 'role': 'puppy' if username.casefold() == 'ari' else 'member',
+        'avatar': _random_avatar(),
         # Keep the village usable, but start actual progression at entry level.
         # Hints and upgrades are earned from matches/season tiers rather than
         # being preloaded as a debug bundle.
@@ -960,6 +1201,12 @@ def _ensure_friend_fields(db: dict[str, object]) -> bool:
             account['friend_code'] = _new_friend_code(db); changed = True
         if not isinstance(account.get('friends'), list):
             account['friends'] = []; changed = True
+        if not _avatar(account):
+            account['avatar'] = _random_avatar(); changed = True
+        if not isinstance(account.get('helps'), list):
+            _helps(account); changed = True
+        if not isinstance(account.get('forge_levels'), list):
+            _forge_levels(account); changed = True
         defaults = {
             'role': 'puppy' if str(account.get('username', '')).casefold() == 'ari' else 'member',
             'xp': max(0, (int(account.get('level', 1)) - 1) * 100),
@@ -978,7 +1225,8 @@ def _role(account: dict[str, object]) -> str:
 
 def _display_name(account: dict[str, object]) -> str:
     labels = {'puppy': 'Puppy', 'admin': 'Admin', 'member': 'Member'}
-    return f"[{labels[_role(account)]}] {account.get('username', 'Player')}"
+    name = str(account.get('display_name') or account.get('username', 'Player'))
+    return f"[{labels[_role(account)]}] {name}"
 
 def _account_in_db(db: dict[str, object], user_id: object) -> dict[str, object] | None:
     for account in dict(db.get('accounts', {})).values():
@@ -1036,7 +1284,7 @@ def _login_account(tag: ET.Element) -> dict[str, object] | None:
     now = int(time.time())
     if not now - LOGIN_TICKET_TTL <= issued <= now + 60: return None
     account = _account_by_id(tag.get('UID', ''))
-    if not account or str(account.get('guid')) != tag.get('GUID', '') or \
+    if not account or account.get('banned') or str(account.get('guid')) != tag.get('GUID', '') or \
             str(account.get('username')) != tag.get('NAME', ''):
         return None
     expected = _login_sign(account['id'], account['guid'], account['username'], issued)
@@ -1131,6 +1379,94 @@ def _account_by_id(user_id: str) -> dict[str, object] | None:
         return next((a for a in dict(db.get('accounts', {})).values()
                      if isinstance(a, dict) and str(a.get('id')) == str(user_id)), None)
 
+def _match_help_result(game: dict[str, object], name: str) -> str:
+    """RESULT strings as Semu.ProcessCmdHelp builds them."""
+    rng = secrets.SystemRandom()
+    if name in ('HALF', 'ANSWERS'):
+        good = int(game.get('mc_good', 1))
+        wrong = [n for n in range(1, 5) if n != good]
+        if name == 'HALF':
+            return ','.join(map(str, sorted(rng.sample(wrong, 2))))
+        ratios = {good: rng.randint(45, 75)}
+        rest = 100 - ratios[good]
+        cuts = sorted(rng.sample(range(0, rest + 1), 2))
+        for n, share in zip(wrong, (cuts[0], cuts[1] - cuts[0], rest - cuts[1])):
+            ratios[n] = share
+        return ','.join(str(ratios[n]) for n in range(1, 5))
+    answer = int((game.get('question') or {}).get('answer', 0))
+    if name == 'AVERAGE':
+        return str(round(answer * (1 + rng.uniform(-0.08, 0.08))))
+    step = max(1, round(abs(answer) * 0.05))
+    offsets = rng.sample([-3, -2, -1, 1, 2, 3], 3)
+    values = [answer] + [answer + o * step for o in offsets]
+    rng.shuffle(values)
+    return ','.join(map(str, values))
+
+def _economy_command(cid: str, command: str, tag: ET.Element) -> tuple[int, str]:
+    """Forge, market and in-match help commands. Returns (R code, extra tags).
+    R=77 makes the client open the bank (not enough gold)."""
+    with friendly_lock:   # lock order everywhere: friendly_lock, then account_lock
+        return _economy_command_locked(cid, command, tag)
+
+def _economy_command_locked(cid: str, command: str, tag: ET.Element) -> tuple[int, str]:
+    session = sessions[cid]; help_name = tag.get('HELP', '')
+    result_tag = ''
+    with account_lock:
+        db = _load_accounts(); account = _account_in_db(db, session.get('user_id', ''))
+        if account is None: return 1, ''
+        gold = int(account.get('gold', 0))
+        if command in ('COLLECTHELP', 'UPGRADEFORGE', 'BUYHELP'):
+            if help_name not in HELP_NAMES: return 1, ''
+            index = HELP_NAMES.index(help_name)
+        if command == 'COLLECTHELP':
+            if index >= FORGE_COUNT or index != _daily_forge(account) or not _daily_ready(account):
+                return 1, ''
+            _add_helps(account, _forge_levels(account)[index], index)
+            account['daily_claimed'] = _today()
+            admin.log_event('economy', f"{session['name']} claimed the daily {help_name}")
+        elif command == 'UPGRADEFORGE':
+            if index >= FORGE_COUNT: return 1, ''
+            levels = _forge_levels(account); level = levels[index]
+            if level >= FORGE_MAX_LEVEL: return 1, ''
+            price = FORGE_UPGRADE_PRICES[level - 1]
+            if gold < price: return 77, ''
+            account['gold'] = gold - price; levels[index] = level + 1
+        elif command == 'BUYHELP':
+            offers = [int(v) for v in MARKET[index].split(',')]
+            try: amount = int(tag.get('AMOUNT', '0'))
+            except ValueError: return 1, ''
+            price = next((offers[n + 1] for n in (0, 2, 4) if offers[n] == amount), None)
+            if price is None: return 1, ''
+            if gold < price: return 77, ''
+            account['gold'] = gold - price; _add_helps(account, amount, index)
+        elif command == 'HELP':
+            room = _active_game_room(cid)
+            if help_name not in MATCH_HELPS or not room: return 1, ''
+            game = room['game']; slot = _friendly_slot(room, cid)
+            if not slot: return 1, ''
+            player = game['players'][slot]; used = player.setdefault('helps_used', set())
+            kind = 'mc' if help_name in ('HALF', 'ANSWERS') else 'tip'
+            if (help_name in used or player.get('cmd') != ('ANSWER' if kind == 'mc' else 'TIP')):
+                return 1, ''
+            index = MATCH_HELPS[help_name]; helps = _helps(account)
+            if helps[index] > 0: helps[index] -= 1
+            elif gold >= HELP_PRICES[index]: account['gold'] = gold - HELP_PRICES[index]
+            else: return 77, ''
+            used.add(help_name)
+            result_tag = '<HELP ' + attrs(HELP=help_name,
+                                          RESULT=_match_help_result(game, help_name)) + ' />'
+        _save_accounts(db)
+        # Forge/market changes alter HFUG; mid-match help use only needs MYDATA.
+        refreshed = '' if command == 'HELP' else _gameparams_tag(account)
+    return 0, result_tag + refreshed + player_data(session)
+
+def _extdata_user_tag(user_id: str) -> str:
+    account = _account_by_id(user_id.strip())
+    if not account: return ''
+    avatar = _avatar(account)
+    return '<USER ' + attrs(ID=account['id'], NAME=_display_name(account),
+                            USECUSTOM=1 if avatar else 0, CUSTOM=avatar, IMGURL='') + ' />'
+
 def _tax_state(account: dict[str, object], now: int | None = None) -> tuple[int, int]:
     """Return the castle reward and seconds until it may be collected again."""
     current = int(time.time()) if now is None else int(now)
@@ -1166,7 +1502,16 @@ def player_data(session: dict[str, str]) -> str:
     tax_reward, tax_remaining = _tax_state(account)
     unlock_flags = ','.join(['1' if unlocked else '0'] * 21)
     xp = max(0, int(account.get('xp', 0)))
-    return '<MYDATA ' + attrs(ID=session.get('user_id', '1'), NAME=session['name'], COUNTRY='CZ', SEX=0, BIRTHDAY='', GAMECOUNT=int(account.get('game_count', 0)), GAMECOUNTSR=0, FLAGS=0, WINDOWFLAGS=0, CASTLELEVEL=f'{castle},0', XPPACK=f'{xp},{level},{max(0, (level - 1) * 100)},{level * 100}', ACTLEAGUE=1, VEP='0,0,0', FIRSTLOGIN=0, LASTGAME=0, PLACES='0,0,0', VICTORY='0,0', USQACCEPTED=1, ULS=unlock_flags, ACTION='', TUTORIALMISSION='', GOLD=gold, ENERGYPACK=f'{energy},{energy},0,300,1,0', MTCUPS='', SOLDIER=1, CUSTOMAVATAR='', USECUSTOMAVATAR=0, EXTAVATAR='', MYCATEGORY=0, TAXDATA=f'{tax_reward},{tax_remaining},{tax_reward},0,0,0,0', LIVES=f'{lives},0', FH=','.join([str(powerups)] * 12), HFS='|'.join([f'1,{powerups},1,0'] * 9), LT='0', FH_LIFE_EXPIRE=0, MISSIONS='0,0,0', CWINS='0,0,0,0,0,0,0', SOLDIERS='1', WEEKLY='0,0,0,0', LASTPLACES='', SMSR='', SNDVOL=4095) + ' />'
+    vep = ','.join(map(str, _answer_power(account))); avatar = _avatar(account)
+    return '<MYDATA ' + attrs(ID=session.get('user_id', '1'), NAME=session['name'], COUNTRY='CZ', SEX=0, BIRTHDAY='', GAMECOUNT=int(account.get('game_count', 0)), GAMECOUNTSR=int(account.get('friendly_count', 0)), FLAGS=0, WINDOWFLAGS=0, CASTLELEVEL=f'{castle},0', XPPACK=f'{max(xp, _level_floor(level))},{level},{_level_floor(level)},{_level_floor(level + 1)}', ACTLEAGUE=1, VEP=vep, FIRSTLOGIN=int(account.get('created_at', 0)), LASTGAME=int(account.get('last_game', 0)), PLACES=','.join(str(int(account.get(f'place{n}_count', 0))) for n in (1, 2, 3)), VICTORY=f"{int(account.get('glorious_wins', 0))},{int(account.get('fullmap_wins', 0))}", USQACCEPTED=1, ULS=unlock_flags, ACTION='LVL:LEVELUP' if account.get('pending_levelup') else '', TUTORIALMISSION='', GOLD=gold, ENERGYPACK=f'{energy},{energy},0,300,1,0', MTCUPS='', SOLDIER=1, CUSTOMAVATAR=avatar, USECUSTOMAVATAR=1 if avatar else 0, EXTAVATAR='', MYCATEGORY=0, TAXDATA=f'{tax_reward},{tax_remaining},{tax_reward},0,0,0,0', LIVES=f'{lives},0', FH=','.join(map(str, _helps(account))), HFS=_forge_states(account), LT='0', FH_LIFE_EXPIRE=0, MISSIONS='0,0,0', CWINS='0,0,0,0,0,0,0', SOLDIERS='1', WEEKLY='0,0,0,0', LASTPLACES='', SMSR='', SNDVOL=4095) + ' />'
+
+def profile_tags(session: dict[str, str]) -> list[str]:
+    """MYDATA, preceded by LEVELCHANGE while a level-up ceremony is pending:
+    tutorial.Lvlup reads Sys.tag_levelchange when MYDATA ACTION is LVL:LEVELUP."""
+    account = _account_by_id(session.get('user_id', '')) or {}
+    pending = int(account.get('pending_levelup', 0) or 0)
+    return ([_levelchange_tag(pending)] if pending else []) + [
+        _gameparams_tag(account), player_data(session)]
 
 def _friendly_game_tags(room: dict[str, object], cid: str) -> list[str]:
     game = room.get('game')
@@ -1178,23 +1523,64 @@ def _friendly_game_tags(room: dict[str, object], cid: str) -> list[str]:
         assert isinstance(slot, dict); member = str(slot.get('cid', ''))
         if member in sessions:
             names.append(sessions[member]['name'])
-            player_data_fields.append(f"{sessions[member]['user_id']},0,1,1,0,CZ,1,,1,1")
+            prof = room.setdefault('profiles', {}).setdefault(member, _session_profile(sessions[member]))
+            player_data_fields.append(
+                f"{sessions[member]['user_id']},{prof['xp']},{prof['level']},{prof['games']},"
+                f"{prof['friendly']},CZ,1,{prof['avatar']},1,1")
         else:
             names.append('Robot'); player_data_fields.append('-1,0,1,1,0,CZ,1,,1,1')
-    iam = _friendly_slot(room, cid); others = [n for n in range(1, 4) if n != iam]
-    tags.append('<PLAYERS ' + attrs(P1=names[0], P2=names[1], P3=names[2],
-        PD1=player_data_fields[0], PD2=player_data_fields[1], PD3=player_data_fields[2],
+    iam = _friendly_slot(room, cid); others = [n for n in _slots(game) if n != iam]
+    per_slot = {}
+    for n in _slots(game):
+        per_slot[f'P{n}'] = names[n - 1]; per_slot[f'PD{n}'] = player_data_fields[n - 1]
+    tags.append('<PLAYERS ' + attrs(**per_slot,
         YOU=','.join(map(str, [iam] + others)), GAMEID=room['id'], ROOM=room['id'],
         RULES=f"{game['rule']},0") + ' />')
-    if view['extra']: tags.append(view['extra'])
+    if view['extra']:
+        extra = view['extra']
+        if 'HELP="{' in extra and cid in sessions:
+            # Help buttons depend on the viewer's own stock and gold.
+            account = _account_by_id(sessions[cid].get('user_id', '')) or {}
+            used = game['players'][iam].get('helps_used', set()) if iam else set()
+            def personal(match: re.Match) -> str:
+                names = re.findall(r'([A-Z]+):', match.group(0))
+                return 'HELP="{' + ','.join(
+                    f'{n}:{_match_help_price(account, n, used)}' for n in names
+                    if n in MATCH_HELPS) + '}"'
+            extra = re.sub(r'HELP="\{[^}]*\}"', personal, extra)
+        tags.append(extra)
     if view['cmds'].get(iam): tags.append(view['cmds'][iam])
     if view['gameover']:
         order = _placings(game)
         place = order.index(iam) + 1 if iam in order else 3
-        earned_xp = int(sessions.get(cid, {}).get('last_match_xp', 0))
-        total_gold = int(sessions.get(cid, {}).get('last_match_gold_total', 0))
-        tags += ['<GAMEOVER ' + attrs(PLACINGS=''.join(map(str, order)), ROOMID=room['id'], XP=f'0,{earned_xp},1,0', XPPL=f'{place},{earned_xp}', XPPP='38,0', XPOPP='1,0', XPCW='1,0', XPCW2='1,0', ANSWERS='0,0', TIPS='3,3', VEPTIPS='3,300', GOLDS=total_gold, RL='0,100,0') + ' />', '<DIVISION UP="0" DOWN="0" />']
+        m = sessions.get(cid, {})
+        earned_xp = int(m.get('last_match_xp', 0)); old_xp = int(m.get('last_match_old_xp', 0))
+        total_gold = int(m.get('last_match_gold_total', 0))
+        tips = m.get('last_match_tips', '0,0'); tip_count, tip_wins = (int(v) for v in tips.split(','))
+        # Field layout from Semu.HandleGameOver.
+        tags += ['<GAMEOVER ' + attrs(
+            PLACINGS=''.join(map(str, order)), ROOMID=room['id'], RULES=game['rule'],
+            XP=f"{old_xp},{earned_xp},{m.get('last_match_level', 1)},{m.get('last_match_levelup', '0')}",
+            XPPL=f"{place},{m.get('last_match_base', earned_xp)}",
+            XPPP=f"{m.get('last_match_share', 0)},{m.get('last_match_share_xp', 0)}",
+            XPOPP=f"{m.get('last_match_opp_level', 1)},{m.get('last_match_opp_xp', 0)}",
+            XPCW='0,0', XPCW2='0,0', ANSWERS=m.get('last_match_answers', '0,0'), TIPS=tips,
+            VEPTIPS=f'{tip_count},{tip_wins * 100}', GOLDS=total_gold,
+            RL=f'{old_xp},{old_xp + earned_xp},0') + ' />', '<DIVISION UP="0" DOWN="0" />']
+        if m.get('last_match_levelup') == '1':
+            tags.append(_levelchange_tag(int(m.get('last_match_level', 1))))
     return tags
+
+LEVEL_TEXTS = {1: 'FIRSTGAME', 2: 'HELP_SELHALF', 3: 'HELP_TIPRANG', 4: 'HELP_AIRBORNE',
+               5: 'UPGRADE_SELHALF', 6: 'HELP_SELANSW', 7: 'HELP_SUBJECT', 8: 'HELP_FORTRESS',
+               9: 'HELP_TIPAVER', 10: 'CREATESEPROOM', 11: 'NOLOSS_SERIES', 12: 'BADGES',
+               13: 'WIN_SERIES', 14: 'TRYCHAT', 15: 'NOLOSS_SERIES2', 16: 'DOUBLEGOLDBUY',
+               17: 'WIN_SERIES2', 19: 'WIN_SERIES3', 20: 'LOBBY'}
+
+def _levelchange_tag(level: int) -> str:
+    """Semu.FormatTag_LEVELCHANGE keys its texts by the 0-based level."""
+    text = LEVEL_TEXTS.get(level - 1)
+    return f'<LEVELCHANGE TXTID="{text}" />' if text else '<LEVELCHANGE TXTID="GENERAL" />'
 
 def reply(channel: str, cid: str, mn: str, inner: str = '') -> str:
     return f'<{channel} CID="{cid}" MN="{mn}" R="0" />\r\n{inner}\r\n'
@@ -1202,23 +1588,126 @@ def reply(channel: str, cid: str, mn: str, inner: str = '') -> str:
 def mark_dirty(session: dict[str, str]) -> None:
     session['generation'] = str(int(session.get('generation', '0')) + 1)
 
-def record_game_complete(session: dict[str, str], *, won: bool = False) -> None:
+def _level_floor(level: int) -> int:
+    """Minimum XP of a (1-based) level, from Semu.CalculateXPLevel shifted by one."""
+    semu = max(0, level - 1)
+    if semu <= 10: return semu * 100
+    floor, ldiff, linc, n = 1001, 2500, 500, 11
+    nxt = 3500
+    while n < semu:
+        floor = nxt; n += 1
+        if n == 18: ldiff, linc = 7000, 1000
+        elif n == 101: ldiff, linc = 200000, 2000
+        elif n == 201: ldiff, linc = 800000, 4000
+        ldiff += linc; nxt += ldiff
+    return floor
+
+def _level_for_xp(xp: int) -> int:
+    level = 1
+    while level < 400 and xp >= _level_floor(level + 1): level += 1
+    return level
+
+AVATAR_RE = re.compile(r'^[12]\.[0-9a-fA-F]{14}\.[0-9a-fA-F]{10}$')
+
+def _random_avatar() -> str:
+    """AvatarFactory.FormatProperties string; parts are clamped client-side."""
+    face = ''.join(f'{1 + secrets.randbelow(6):02x}' for _ in range(7))
+    colors = ''.join(f'{1 + secrets.randbelow(5):02x}' for _ in range(5))
+    return f'{1 + secrets.randbelow(2)}.{face}.{colors}'
+
+def _avatar(account: dict[str, object]) -> str:
+    value = str(account.get('avatar', ''))
+    return value if AVATAR_RE.match(value) else ''
+
+def _fmt_date(ts: object) -> str:
+    try: value = int(ts or 0)
+    except (TypeError, ValueError): value = 0
+    return time.strftime('%d.%m.%Y', time.localtime(value)) if value > 0 else '-'
+
+def _recent_games(account: dict[str, object], now: int | None = None) -> list[int]:
+    cutoff = (int(time.time()) if now is None else now) - 30 * 86400
+    return [int(t) for t in account.get('recent_games', []) if int(t) >= cutoff]
+
+def _percent100(part: object, whole: object) -> int:
+    whole = int(whole or 0)
+    return round(10000 * int(part or 0) / whole) if whole > 0 else 0
+
+def _answer_power(account: dict[str, object]) -> tuple[int, int, int]:
+    """MYDATA VEP: overall, multiple-choice and number-question success, in 1/100 %."""
+    answers, good = account.get('mc_answers', 0), account.get('mc_good', 0)
+    tips, wins = account.get('tip_count', 0), account.get('tip_wins', 0)
+    return (_percent100(int(good) + int(wins), int(answers) + int(tips)),
+            _percent100(good, answers), _percent100(wins, tips))
+
+def _session_profile(session: dict[str, str]) -> dict[str, object]:
+    """PD fields other players need: level/XP for bonuses, avatar for emoticons."""
+    account = _account_by_id(session.get('user_id', '')) or {}
+    return {'xp': int(account.get('xp', 0)), 'level': max(1, int(account.get('level', 1))),
+            'games': int(account.get('game_count', 0)),
+            'friendly': int(account.get('friendly_count', 0)), 'avatar': _avatar(account)}
+
+def _slot_level(room: dict[str, object], slot: int) -> int:
+    slots = room.get('slots', [])
+    cid = str(slots[slot - 1].get('cid', '')) if slot <= len(slots) else ''
+    if cid in sessions:
+        return int(room.setdefault('profiles', {}).setdefault(cid, _session_profile(sessions[cid]))['level'])
+    return 1
+
+def record_game_complete(session: dict[str, str], *, won: bool = False,
+                         summary: dict[str, object] | None = None) -> None:
     if session.get('game_recorded') == '1': return
     with account_lock:
         db = _load_accounts()
         for account in dict(db.get('accounts', {})).values():
             if isinstance(account, dict) and str(account.get('id')) == session.get('user_id'):
+                info = summary or {'place': 1 if won else 3, 'share': 1 / 3,
+                                   'opp_level': 1, 'friendly': False}
+                now = int(time.time()); place = int(info.get('place', 3))
                 account['game_count'] = int(account.get('game_count', 0)) + 1
-                account['last_game'] = int(time.time())
+                account['last_game'] = now
+                account['recent_games'] = _recent_games(account, now) + [now]
+                if info.get('friendly'):
+                    account['friendly_count'] = int(account.get('friendly_count', 0)) + 1
+                key = f'place{min(3, max(1, place))}_count'
+                account[key] = int(account.get(key, 0)) + 1
+                if place == 1 and float(info.get('share', 0)) >= 0.5:
+                    account['glorious_wins'] = int(account.get('glorious_wins', 0)) + 1
+                if place == 1 and info.get('full_map'):
+                    account['fullmap_wins'] = int(account.get('fullmap_wins', 0)) + 1
+                for field, stat in (('mc_answers', 'answers'), ('mc_good', 'good'),
+                                    ('tip_count', 'tips'), ('tip_wins', 'tipwins'),
+                                    ('towers_destroyed', 'towers')):
+                    account[field] = int(account.get(field, 0)) + int(info.get(stat, 0))
+                # XP follows Semu.HandleGameOver: a flat 100 XP while learning
+                # (level <= 10), then place, point share and opponent bonuses.
+                old_xp = int(account.get('xp', 0)); old_level = max(1, int(account.get('level', 1)))
+                base, share_xp, opp_xp = 100, 0, 0
+                if old_level > 10:
+                    base = 100 * (4 - min(3, max(1, place)))
+                    share_xp = round(base * float(info.get('share', 0)))
+                    opp_xp = round(float(info.get('opp_level', 1)) / 100 * base)
+                earned_xp = base + share_xp + opp_xp
                 earned_gold = 250 if won else 100
-                earned_xp = 100 if won else 40
                 account['gold'] = int(account.get('gold', 0)) + earned_gold
-                account['xp'] = int(account.get('xp', 0)) + earned_xp
-                account['level'] = max(int(account.get('level', 1)),
-                                       min(200, int(account['xp']) // 100 + 1))
+                account['xp'] = old_xp + earned_xp
+                account['level'] = max(old_level, min(400, _level_for_xp(int(account['xp']))))
+                if account['level'] != old_level:
+                    # Shown by tutorial.Lvlup once the player is back in the village.
+                    account['pending_levelup'] = int(account['level'])
                 session.update({'last_match_gold': str(earned_gold),
                                 'last_match_gold_total': str(account['gold']),
-                                'last_match_xp': str(earned_xp)})
+                                'last_match_xp': str(earned_xp),
+                                'last_match_old_xp': str(old_xp),
+                                'last_match_level': str(account['level']),
+                                'last_match_levelup': '1' if account['level'] != old_level else '0',
+                                'last_match_base': str(base), 'last_match_share_xp': str(share_xp),
+                                'last_match_share': str(round(100 * float(info.get('share', 0)))),
+                                'last_match_opp_level': str(round(float(info.get('opp_level', 1)))),
+                                'last_match_opp_xp': str(opp_xp),
+                                'last_match_answers': f"{int(info.get('answers', 0))},{int(info.get('good', 0))}",
+                                'last_match_tips': f"{int(info.get('tips', 0))},{int(info.get('tipwins', 0))}",
+                                # Push the new XP, level and statistics on the next poll.
+                                'season_reward': '1'})
                 _save_accounts(db); break
     session['game_recorded'] = '1'
 
@@ -1239,11 +1728,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def public_endpoint(self) -> tuple[str, int]:
         host = os.environ.get('DOBYVATEL_PUBLIC_HOST', '').strip()
-        if not host:
-            host = self.headers.get('Host', '192.168.240.1').split(':', 1)[0]
-        port = int(os.environ.get('DOBYVATEL_PUBLIC_PORT',
-                                  str(self.server.server_address[1])))
-        return host, port
+        if host:
+            port = int(os.environ.get('DOBYVATEL_PUBLIC_PORT',
+                                      str(self.server.server_address[1])))
+            return host, port
+        # Answer with the address the client used: LAN/ZeroTier phones keep
+        # host:18080, browsers behind the HTTPS proxy get the domain on 443.
+        _scheme, host, port = web._origin(self)
+        return host, int(port)
 
     def legacy_json(self, path: str) -> bool:
         """Serve the small PHP/JSON APIs loaded while the village boots."""
@@ -1333,11 +1825,20 @@ class Handler(BaseHTTPRequestHandler):
         data = {'id': str(account['id']), 'name': _display_name(account),
                 'xplevel': level, 'xppoints': 0, 'xpmin': 0, 'xpmax': 100,
                 'actleague': 1, 'jep': 0, 'jeplevel': 1, 'castlelevel': 7,
-                'firstlogin': str(account.get('created_at', now)),
-                'lastgame': str(account.get('last_game', 0)),
-                'gamecount': int(account.get('game_count', 0)), 'gamecountsr': 0,
-                'map50pcnt': 0, 'map100pcnt': 0, 'place1cnt': 0, 'place2cnt': 0,
-                'place3cnt': 0, 'rl_gamecount': 0, 'rl_towers': 0, 'soldier': 1,
+                # ProfilePage prints these verbatim, so dates go out formatted.
+                'firstlogin': _fmt_date(account.get('created_at', 0)),
+                'lastgame': _fmt_date(account.get('last_game', 0)),
+                'gamecount': int(account.get('game_count', 0)),
+                'gamecountsr': int(account.get('friendly_count', 0)),
+                'map50pcnt': int(account.get('glorious_wins', 0)),
+                'map100pcnt': int(account.get('fullmap_wins', 0)),
+                'place1cnt': int(account.get('place1_count', 0)),
+                'place2cnt': int(account.get('place2_count', 0)),
+                'place3cnt': int(account.get('place3_count', 0)),
+                # ProfilePage shows rl_gamecount beside "Počet her" and rl_towers
+                # beside "Zničené věže" (the lang keys are crossed in the client).
+                'rl_gamecount': len(_recent_games(account, now)),
+                'rl_towers': int(account.get('towers_destroyed', 0)), 'soldier': 1,
                 'clan_id': int(account.get('clan_id', 0)),
                 'clan_name': str(account.get('clan_name', '')), 'clan_level': 1,
                 'clan_invited': 0, 'clan_adminright': 2 if _role(account) == 'puppy' else
@@ -1423,6 +1924,12 @@ class Handler(BaseHTTPRequestHandler):
         split = urlsplit(self.path)
         path = split.path
         query = parse_qs(split.query)
+        if path == '/admin' or path.startswith('/admin/'):
+            admin.handle(self, 'GET', b'', sys.modules[__name__]); return
+        if path == '/' :
+            self.send_response(302); self.send_header('Location', '/web/'); self.end_headers(); return
+        if path == '/web' or path.startswith('/web/'):
+            web.handle(self, path); return
         print(f'GET {self.path}', flush=True)
         if path == '/client_season.php':
             self.client_season(query); return
@@ -1450,6 +1957,8 @@ class Handler(BaseHTTPRequestHandler):
         if n > 262144: self.send_error(413); return
         raw = self.rfile.read(n)
         path = urlsplit(self.path).path
+        if path.startswith('/admin/'):
+            admin.handle(self, 'POST', raw, sys.modules[__name__]); return
         if path == '/client_friends.php':
             print(f'LEGACY_RX {path} {raw.decode("utf-8", "replace")!r}', flush=True)
             self.client_friends(query, raw); return
@@ -1465,7 +1974,17 @@ class Handler(BaseHTTPRequestHandler):
             print(f'LEGACY_RX {path} {raw.decode("utf-8", "replace")!r}', flush=True)
             self.legacy_json(path); return
         if path == '/client_extdata.php':
-            self.send_json({'error': 0, 'errormsg': '', 'data': []}); return
+            try: wanted = json.loads(raw or b'[]')
+            except Exception: wanted = []
+            if not isinstance(wanted, list): wanted = []
+            rows = []
+            for uid in wanted[:50]:
+                account = _account_by_id(str(uid))
+                if account:
+                    rows.append({'USERID': str(account['id']), 'NAME': _display_name(account),
+                                 'USECUSTOM': 1 if _avatar(account) else 0,
+                                 'CUSTOM': _avatar(account), 'IMGURL': ''})
+            self.send_json({'error': 0, 'errormsg': '', 'data': rows}); return
         if path == '/client_errorlog.php':
             decoded = raw.decode('utf-8', 'replace')
             try:
@@ -1544,16 +2063,21 @@ class Handler(BaseHTTPRequestHandler):
                             _ensure_friend_fields(db)
                             accounts = db.setdefault('accounts', {})
                             account = accounts.get(username.casefold())
-                            if account is None:
+                            refusal = 'Wrong username or password.'
+                            if account is None and not _settings().get('registration_open', True):
+                                refusal = 'Registrace nových hráčů je uzavřená.'
+                            elif account is None:
                                 account = _new_account(db, username, password)
+                                admin.log_event('user', f'New player registered: {username}')
                             elif not _password_ok(account, password):
                                 account = None
+                            elif account.get('banned'):
+                                account = None; refusal = 'Tento účet je zablokovaný.'
                             if account is not None:
                                 account['last_login'] = int(time.time())
                                 _save_accounts(db)
                         if account is None:
-                            obj = {'error': 2, 'errormsg': 'Wrong username or password.',
-                                   'data': {}}
+                            obj = {'error': 2, 'errormsg': refusal, 'data': {}}
                         else:
                             obj = _login_payload(account, *self.public_endpoint())
                 else:
@@ -1588,9 +2112,11 @@ class Handler(BaseHTTPRequestHandler):
                         'name': _display_name(account),
                         'username': str(account['username']), 'user_id': str(account['id']),
                         'screen': 'VILLAGE', 'listen_count': '0',
-                        'generation': '1', 'sent_generation': '0'}
+                        'generation': '1', 'sent_generation': '0',
+                        'legacy_client': 'AdobeAIR' in self.headers.get('User-Agent', '')}
                     with friendly_lock:
                         _take_over_sessions(str(account['id']), cid)
+                    admin.log_event('user', f"{sessions[cid]['name']} connected")
                     out = reply('C', cid, mn)
             elif cid not in sessions:
                 out = f'<ERROR R="12" MN="{mn}" />\r\n'
@@ -1617,7 +2143,10 @@ class Handler(BaseHTTPRequestHandler):
                 first = session.get('listen_count', '0') == '0'
                 observed_generation = session.get('generation', '0')
                 dirty = observed_generation != session.get('sent_generation', '-1')
-                if not first and not dirty:
+                chat_waiting = bool(game_room and any(
+                    m['seq'] > int(session.get('chat_seen', '0'))
+                    for m in game_room.get('chat', [])))
+                if not first and not dirty and not chat_waiting:
                     # The original endpoint is a long poll. A short hold avoids
                     # a hot request loop while keeping the client responsive.
                     time.sleep(1.0)
@@ -1627,6 +2156,13 @@ class Handler(BaseHTTPRequestHandler):
                     if screen == 'MAP_WD':
                         if game_room:
                             with friendly_lock:
+                                view = game_room['game'].get('view') or {}
+                                shown = str(view.get('state', {}).get('ST', '11'))
+                                if first and not shown.startswith('11,'):
+                                    # Rejoining a running match (page refresh, app
+                                    # restart): Game.Handle_RECONNECT rebuilds the
+                                    # standings, map layers and open question.
+                                    tags.append('<RECONNECT />')
                                 tags += _friendly_game_tags(game_room, cid)
                     else:
                         tags.append(f'<STATE SCR="{screen}" PO="1" />')
@@ -1635,13 +2171,16 @@ class Handler(BaseHTTPRequestHandler):
                     # reads gameparams.forgeupgrades while decoding HFS.
                     tags += [
                         '<FEATURES ENABLED="SEPROOMS" />',
-                        '<GAMEPARAMS BADGEBONUSES="3,4,5,6,7,8,9|2,3,4,5,6,7,8|1,2,3,4,5,6,7|1,2,3,4,5,6,7|1,2,3,4,5,6,7|1,2,3,4,5,6,7|4,5,6,7,8,9,10|1,0,0,0,0,0,0" NRG="15,3" HFUG="1,1,24,0|1,1,24,0|1,1,24,0|1,1,24,0|1,1,24,0|1,1,24,0|1,1,24,0|1,1,24,0|1,1,24,0" MP="1,0,10,0,100,0|1,0,10,0,100,0|1,0,10,0,100,0|1,0,10,0,100,0|1,0,10,0,100,0|1,0,10,0,100,0|1,0,10,0,100,0|1,0,2,0,3,0|1,0,2,0,3,0|1,0,2,0,3,0|1,0,2,0,3,0|1,0,2,0,3,0" HP="0,0,0,0,0,0,0,0,0,0,0,0" />',
-                        player_data(session),
+                        _qcats_tag(),
+                        *profile_tags(session),
                     ]
                 elif session.pop('season_reward', ''):
                     # Refresh hint/energy/gold inventory immediately after a
                     # completed match instead of requiring another login.
-                    tags.append(player_data(session))
+                    tags += profile_tags(session)
+                if game_room and screen == 'MAP_WD':
+                    with friendly_lock:
+                        tags += _pending_chat(game_room, session)
                 if screen == 'WAIT' and (first or dirty):
                     roomsel = session.get('roomsel', '0')
                     settings = _settings()
@@ -1659,9 +2198,14 @@ class Handler(BaseHTTPRequestHandler):
                     ]
                     if friendly:
                         tags.append(_friendly_active_tag(friendly))
-                    for public_room in friendly_rooms.values():
-                        if not public_room.get('started'):
-                            tags.append(_friendly_room_tag(public_room))
+                if screen == 'WAIT':
+                    # triviador.Game.ProcessDataXML clears the friendly room list on
+                    # every long-poll answer and rebuilds it from that answer's SEPROOM
+                    # tags, so the open rooms must ride along on each one.
+                    with friendly_lock:
+                        tags += [_friendly_room_tag(public_room)
+                                 for public_room in list(friendly_rooms.values())
+                                 if not public_room.get('started')]
                 inner = '\r\n'.join(tags)
                 session['listen_count'] = str(int(session.get('listen_count', '0')) + 1)
                 if dirty:
@@ -1681,8 +2225,31 @@ class Handler(BaseHTTPRequestHandler):
                             '<STORE><SOLDIERS><P VALUE="1,0,0,0;2,0,0,0;3,0,0,0;4,0,0,0;5,0,0,0" /></SOLDIERS></STORE>')
             elif channel == 'C' and command == 'GETEXTDATA':
                 # FriendlyGame.OnExtdataResult expects the EXTDATA container
-                # even when the requested friend list is empty.
-                out = reply('C', cid, mn, '<EXTDATA />')
+                # even when the requested friend list is empty. Extdata reads
+                # name and avatar per USER; avatars carry the emoticon animations.
+                out = reply('C', cid, mn, '<EXTDATA>' + ''.join(
+                    _extdata_user_tag(uid) for uid in
+                    roots[1].get('IDLIST', '').split(',')[:50] if uid.strip()) + '</EXTDATA>')
+            elif channel == 'C' and command in ('COLLECTHELP', 'UPGRADEFORGE', 'BUYHELP', 'HELP'):
+                code, extra = _economy_command(cid, command, roots[1])
+                out = (reply('C', cid, mn, extra) if code == 0 else
+                       f'<C CID="{cid}" MN="{mn}" R="{code}" />\r\n\r\n')
+                print(f'ECONOMY {command} {dict(roots[1].attrib)} -> R={code}', flush=True)
+            elif channel == 'C' and command == 'SEENWINDOW':
+                if roots[1].get('WINDOW', '') == 'LVL:LEVELUP':
+                    with account_lock:
+                        db = _load_accounts(); account = _account_in_db(db, sessions[cid]['user_id'])
+                        if account is not None and account.pop('pending_levelup', None) is not None:
+                            _save_accounts(db)
+                out = reply('C', cid, mn)
+            elif channel == 'C' and command == 'SETDATA':
+                avatar = roots[1].get('CUSTOMAVATAR', '')
+                if AVATAR_RE.match(avatar):
+                    with account_lock:
+                        db = _load_accounts(); account = _account_in_db(db, sessions[cid]['user_id'])
+                        if account is not None:
+                            account['avatar'] = avatar; _save_accounts(db)
+                out = reply('C', cid, mn)
             elif channel == 'C' and command == 'ADDSEPROOM':
                 tag = roots[1]
                 with friendly_lock:
@@ -1723,6 +2290,9 @@ class Handler(BaseHTTPRequestHandler):
                             slots.append({'kind': 'invite', 'user_id': opponent,
                                           'name': tag.get(f'NAME{slot_number}', '')})
                             possible_humans += 1
+                    # The stock dialog offers two opponents; a 4-player match
+                    # seats a robot in the extra place.
+                    slots += [{'kind': 'bot'}] * (_match_players([cid]) - len(slots))
                     room: dict[str, object] = {
                         'id': room_id, 'code': code, 'owner': cid,
                         'members': [cid], 'slots': slots,
@@ -1864,6 +2434,13 @@ class Handler(BaseHTTPRequestHandler):
                         sessions[cid].update({'screen': 'WAIT', 'roomsel': '0'})
                         mark_dirty(sessions[cid])
                 out = reply('C', cid, mn)
+            elif channel == 'C' and command == 'MESSAGE':
+                text = roots[1].get('TEXT', '').strip()[:200]
+                with friendly_lock:
+                    room = _active_game_room(cid)
+                    if room and text:
+                        _room_chat(room, _friendly_slot(room, cid), text)
+                out = reply('C', cid, mn)
             elif channel == 'C' and command == 'COLLECTTAX':
                 reward, _ = _collect_tax(sessions[cid].get('user_id', ''))
                 # MYDATA drives the castle coin animation and updates the
@@ -1884,5 +2461,6 @@ def main():
     p.add_argument('--host', default=os.environ.get('DOBYVATEL_BIND', '127.0.0.1'))
     p.add_argument('--port', type=int, default=int(os.environ.get('DOBYVATEL_PORT', '8080')))
     a=p.parse_args()
+    admin.ensure_admin(sys.modules[__name__])
     ThreadingHTTPServer((a.host,a.port), Handler).serve_forever()
 if __name__ == '__main__': main()

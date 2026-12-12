@@ -14,8 +14,20 @@ SSH=(/usr/bin/ssh -i "$KEY" -o StrictHostKeyChecking=accept-new)
 
 "${SSH[@]}" "$HOST" 'mkdir -p ~/dobyvatel-server/data'
 # Stream over SSH: some hosts (DietPi/Dropbear) have no SFTP server for scp.
-tar -C server -cf - dobyvatel_server.py manage.py questions_cz.json |
+tar -C server -cf - dobyvatel_server.py admin.py web.py admin_ui manage.py questions_cz.json |
   "${SSH[@]}" "$HOST" 'tar -C ~/dobyvatel-server -xf -'
+# Browser version (/web/): needs the local client copy, patched overrides and
+# Ruffle, so it is only shipped when the build inputs exist (DOBYVATEL_WEB=0 skips).
+if [ "${DOBYVATEL_WEB:-1}" != 0 ] && [ -f web-revival/build/trclient11_web.swf ] && [ -d web-revival/ruffle ]; then
+  SITE="$(mktemp -d)"
+  python3 web-revival/build_site.py "$SITE/web" >/dev/null
+  # Only changed files, throttled and at idle priority: copying the whole
+  # ~85 MB site in one go froze a Raspberry Pi Zero 2 W.
+  rsync -rt --delete --bwlimit="${DOBYVATEL_WEB_BWLIMIT:-2500}" -e "${SSH[*]}" \
+    --rsync-path="nice -n 19 ionice -c3 rsync" "$SITE/web/" "$HOST:dobyvatel-server/web/"
+  rm -rf "$SITE"
+  echo "Browser version deployed: http://$CHECK_HOST:$PORT/web/"
+fi
 "${SSH[@]}" "$HOST" 'cat > ~/dobyvatel-server/settings.defaults.json' < server/settings.json
 "${SSH[@]}" "$HOST" "PUBLIC_HOST='$PUBLIC_HOST' PORT='$PORT' bash -s" <<'REMOTE'
 set -euo pipefail

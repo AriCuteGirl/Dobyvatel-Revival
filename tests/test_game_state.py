@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import sys
@@ -33,7 +34,7 @@ def play(room, humans, *, max_steps=4000, human_answers_right=True):
                 elif tag.get('CMD') == 'ANSWER':
                     good = game['mc_good']
                     d._game_answer(room, slot, good if human_answers_right else good % 4 + 1)
-        for slot in range(1, 4):
+        for slot in d._slots(game):
             if game['players'][slot]['cmd'] and d._friendly_is_bot(room, slot):
                 game['players'][slot]['cmd_due'] = 1.0
         d._game_tick(room)
@@ -59,12 +60,12 @@ class GameStateTests(unittest.TestCase):
         d.DATA_DIR, d.ACCOUNTS_FILE = self.old_data, self.old_accounts
         self.temp.cleanup()
 
-    def make_room(self, rules, humans=('human',)):
+    def make_room(self, rules, humans=('human',), n=3):
         for cid in humans:
             d.sessions.setdefault(cid, {'name': cid, 'user_id': str(len(d.sessions) + 1),
                                         'screen': 'MAP_WD', 'generation': '0'})
         slots = [{'kind': 'human', 'cid': cid} for cid in humans]
-        slots += [{'kind': 'bot'} for _ in range(3 - len(slots))]
+        slots += [{'kind': 'bot'} for _ in range(n - len(slots))]
         room = {'id': '7', 'rules': rules, 'members': list(humans), 'slots': slots,
                 'generation': 0}
         d._friendly_game_setup(room)
@@ -74,14 +75,14 @@ class GameStateTests(unittest.TestCase):
         return next(t for t in parse(d._friendly_game_tags(room, cid)) if t.tag == 'STATE')
 
     def test_friendly_rules_map_to_long_and_short_campaigns(self):
-        self.assertEqual(d._room_rule({'rules': '2'}), 0)
-        self.assertEqual(d._room_rule({'rules': '1'}), 1)
-        players = next(t for t in parse(d._friendly_game_tags(self.make_room('1'), 'human'))
+        self.assertEqual(d._room_rule({'rules': '1'}), 0)
+        self.assertEqual(d._room_rule({'rules': '2'}), 1)
+        players = next(t for t in parse(d._friendly_game_tags(self.make_room('2'), 'human'))
                        if t.tag == 'PLAYERS')
         self.assertEqual(players.get('RULES'), '1,0')
 
     def test_short_campaign_reaches_war_and_gameover(self):
-        room = self.make_room('1')
+        room = self.make_room('2')
         states = play(room, ['human'])
         self.assertNotIn('1,0,1', states)  # blitz has no castle picker
         self.assertEqual(sum(1 for s in states if s == '1,0,3'), 3)
@@ -94,7 +95,7 @@ class GameStateTests(unittest.TestCase):
         self.assertEqual(room['game']['warorder'][:9], '123231312')
 
     def test_long_campaign_has_spreading_war_and_six_rounds(self):
-        room = self.make_room('2')
+        room = self.make_room('1')
         states = play(room, ['human'])
         phases = [s.split(',')[0] for s in states]
         for state in ('1', '2', '4', '15'):
@@ -114,7 +115,7 @@ class GameStateTests(unittest.TestCase):
             self.assertEqual(room['gameover_seen'], {'alice', 'bob'})
 
     def test_war_attack_sends_mc_question_to_both_sides(self):
-        room = self.make_room('1')
+        room = self.make_room('2')
         game = room['game']
         for _ in range(2000):
             if game['state'] == 4 and game['phase'] == 5: break
@@ -141,7 +142,7 @@ class GameStateTests(unittest.TestCase):
         self.assertEqual(self.state_tag(room).get('WO')[:9], '123231312')
 
     def test_state_encoding_matches_flash_parser(self):
-        room = self.make_room('1')
+        room = self.make_room('2')
         initial = self.state_tag(room)
         self.assertEqual(initial.get('ST'), '11,1,0')
         self.assertEqual(initial.get('B'), '000000')
@@ -172,7 +173,7 @@ class GameStateTests(unittest.TestCase):
                 self.assertIn(area, d.CZ_NEIGHBOURS[other])
 
     def test_abandoned_human_command_completes_after_timeout(self):
-        room = self.make_room('2')
+        room = self.make_room('1')
         d._game_ready(room, 'human'); d._game_ready(room, 'human')
         game = room['game']
         self.assertEqual(game['players'][1]['cmd'], 'SELECT')
@@ -233,6 +234,49 @@ class GameStateTests(unittest.TestCase):
             self.assertTrue(all(q.get('source_url') for q in tranche))
 
 
+    def test_four_player_matches_run_both_campaigns(self):
+        for rules in ('1', '2'):
+            d.sessions.clear()
+            room = self.make_room(rules, ('alice', 'bob'), n=4)
+            game = room['game']
+            self.assertEqual(game['n'], 4)
+            states = play(room, ['alice', 'bob'], human_answers_right=False)
+            phases = [s.split(',')[0] for s in states]
+            for state in ('1', '3', '4', '15'):
+                self.assertIn(state, phases, rules)
+            self.assertEqual(len(game['warorder']), 24 if rules == '1' else 16)
+            self.assertEqual(sum(1 for a in game['areas'][1:] if a['base']) +
+                             sum(1 for p in game['players'][1:] if p['passive']), 4)
+            tag = self.state_tag(room, 'alice')
+            self.assertEqual(tag.get('HC'), '1234')
+            self.assertEqual(len(tag.get('PTS').split(',')), 4)
+            self.assertEqual(len(tag.get('SEL')), 8)
+            players = next(t for t in parse(d._friendly_game_tags(room, 'alice'))
+                           if t.tag == 'PLAYERS')
+            self.assertEqual(len(players.get('YOU').split(',')), 4)
+            self.assertIsNotNone(players.get('P4'))
+
+    def test_phone_client_keeps_matches_at_three_players(self):
+        settings = dict(d._settings(), match_players=4)
+        with mock.patch.object(d, '_settings', return_value=settings):
+            d.sessions['web'] = {'legacy_client': False}
+            d.sessions['phone'] = {'legacy_client': True}
+            self.addCleanup(d.sessions.pop, 'web', None)
+            self.addCleanup(d.sessions.pop, 'phone', None)
+            self.assertEqual(d._match_players(['web']), 4)
+            self.assertEqual(d._match_players(['web', 'phone']), 3)
+
+    def test_four_player_blitz_last_round_is_ordered_by_points(self):
+        room = self.make_room('2', n=4)
+        game = room['game']
+        for slot, points in zip(range(1, 5), (500, 2000, 1000, 1500)):
+            game['players'][slot]['points'] = points
+        game['state'] = 4
+        self.assertEqual(d._rotation_player(game, 4, 1), 2)
+        self.assertEqual(game['rounds'][3], '2431')
+        self.assertEqual(game['warorder'][12:], '2431')
+
+
 class BuildingProtocolTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -265,6 +309,17 @@ class BuildingProtocolTests(unittest.TestCase):
         xml = ET.fromstring(d.player_data({'user_id': str(account['id']),
                                            'name': 'Locked'}))
         self.assertEqual(xml.get('ULS').split(','), ['0'] * 21)
+
+
+
+    def test_friendly_room_questions_follow_chosen_categories(self):
+        game = d._new_match(1); game['qcats'] = d._parse_qcats('8')
+        for _ in range(20):
+            self.assertEqual(d._select_question(game).get('category'), 8)
+            self.assertEqual(d._select_mc_question(game).get('category'), 8)
+        game['qcats'] = d._parse_qcats('')
+        cats = {d._select_question(game).get('category') for _ in range(80)}
+        self.assertGreater(len(cats), 1)
 
 
 if __name__ == '__main__':
